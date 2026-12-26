@@ -6,6 +6,10 @@ A flying game for your browser, in the spirit of the classic flight school games
 
 ## Play
 
+**[Play in your browser](https://maw529.github.io/Updraft/)**
+
+Or download it to play offline:
+
 1. Open [Updraft.html](Updraft.html) and press the **Download raw file** button (the arrow at the top right of the file).
 2. Open the downloaded file in Chrome or Edge.
 
