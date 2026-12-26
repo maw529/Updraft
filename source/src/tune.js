@@ -35,9 +35,13 @@ export class Tuner{
  size(g,k){g.scale=k;g.resize()}
 }
 // the little read-out in the corner: frames a second, the slowest moment of the last second, and what the picture is set to
+// a short name for the card that really draws the game: "ANGLE (NVIDIA, NVIDIA GeForce RTX ... Direct3D11 ...)" says it in the middle
+export function cardName(r){try{const g=r.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)),m=/^ANGLE \((?:[^,]*, )?(.*?)(?: \(0x[0-9a-f]+\))?(?: Direct3D.*|,.*)?\)$/i.exec(n);return (m?m[1]:n).replace(/\((R|TM)\)|[<>&]/gi,'').replace(/\s+/g,' ').trim().slice(0,60)}catch{return ''}}
+// graphics built into the processor, which is what a browser on a laptop with two graphics cards often uses
+export const builtIn=n=>/intel.*(hd|uhd|iris|xe|intel graphics)|^intel graphics|arc \d+[tv]\b|arc graphics|radeon \d{3}m\b|radeon graphics|vega \d+ graphics/i.test(n);
 export class Meter{
  constructor(opts){this.o=opts;this.f=[];this.t=0;const e=this.e=document.createElement('div');e.className='fps';e.setAttribute('aria-live','off');e.hidden=true;document.body.appendChild(e)}
  // now in milliseconds, once per frame drawn
  tick(now,g){const f=this.f;f.push(now);while(f.length>2&&now-f[0]>1000)f.shift();const on=!!this.o.fps,live=document.querySelector('.gxl');if(this.e.hidden===on)this.e.hidden=!on;if(!on&&!live||now-this.t<250||f.length<2)return;this.t=now;
   let w=0;for(let i=1;i<f.length;i++)w=Math.max(w,f[i]-f[i-1]);const fps=(f.length-1)*1000/(now-f[0]);this.fps=fps;this.e.className='fps'+(fps<20?' bad':fps<45?' mid':'');
-  const c=g.canvas;if(live)live.textContent=`${Math.round(fps)} frames a second at ${c.width} × ${c.height}`;if(!on)return;this.e.innerHTML=`<b>${Math.round(fps)}</b> fps<small>slowest ${Math.round(w)} ms · ${this.o.quality==='auto'?'Auto, ':''}${levelName(g.q)}${Object.keys(this.o.gx||{}).length?' with your changes':''} · sharpness ${Math.round(g.scale*100)}% · ${c.width} × ${c.height}</small>`}}
+  const c=g.canvas;if(live)live.textContent=`${Math.round(fps)} frames a second at ${c.width} × ${c.height}`;if(!on)return;this.e.innerHTML=`<b>${Math.round(fps)}</b> fps<small>slowest ${Math.round(w)} ms · ${this.o.quality==='auto'?'Auto, ':''}${levelName(g.q)}${Object.keys(this.o.gx||{}).length?' with your changes':''} · sharpness ${Math.round(g.scale*100)}% · ${c.width} × ${c.height}</small><small>${this.card??=cardName(g.r)}</small>`}}

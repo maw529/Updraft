@@ -119,3 +119,5 @@ html{overscroll-behavior:none;-webkit-text-size-adjust:100%}*{-webkit-tap-highli
 
 .fps{position:fixed;left:50%;top:.5em;transform:translateX(-50%);z-index:60;pointer-events:none;padding:.3em .8em .35em;border-radius:.5em;background:rgba(12,22,34,.78);color:#9be7a0;font:600 14px/1.25 "Bricolage Grotesque Variable",sans-serif;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}.fps[hidden]{display:none}.fps b{font-size:1.45em}.fps small{display:block;color:#dfe6ec;font-weight:500;font-size:.8em}.fps.mid{color:#ffd76a}.fps.bad{color:#ff8a72}
 .touch .fps small{display:none}.touch .fps{left:44%;font-size:12px}@media (orientation:portrait){.touch .fps{top:auto;bottom:.4em;left:50%}}
+
+.gx .gpu{margin:.2em .2em .9em;font-size:.88em;line-height:1.4;max-width:60ch}
