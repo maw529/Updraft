@@ -1,0 +1,4 @@
+// every start position, cannon, pad, target and landing point: how far to the nearest building?
+import {World} from '../src/world.js';import {MISSIONS} from '../src/missions.js';import {Mission} from '../src/mission.js';
+const W={};for(const d of MISSIONS){const w=W[d.isle]=new World(d.isle);await w.build();const m=new Mission(d,w,{w:1,st:[3,3,3]});const pts=[['start',m.v.p.x,m.v.p.z,m.v.p.y,16]];if(m.land)pts.push(['land',m.land.x,m.land.z,m.land.y,14]);m.pads.forEach((p,i)=>pts.push(['pad'+i,p.x,p.z,p.y,p.r+3]));
+ for(const [n,x,z,y,r] of pts){let b=1e9,B;for(const c of w.solids.all){if(c.y1<y-.5||c.y0>y+12)continue;const e=Math.hypot(c.x-x,c.z-z)-(c.t?c.r:Math.min(c.hx,c.hz));if(e<b){b=e;B=c}}if(b<r)console.log(d.id,n,'dist',b.toFixed(1),'at',x|0,y|0,z|0,'solid',B.x|0,B.z|0,'top',B.y1|0)}}

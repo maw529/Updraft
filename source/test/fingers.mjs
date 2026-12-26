@@ -1,0 +1,19 @@
+// Whole missions flown by touch: the autopilot from bot.mjs decides, pretend fingers press the real on-screen controls.
+// Build the pilot first: python3 test/fingers.py; then node test/fingers.mjs g0,b0 [WxH]
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';import fs from 'fs';
+const ids=process.argv[2].split(','),[W,H]=(process.argv[3]||'844x390').split('x').map(Number);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const x=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});const p=await x.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.stack.slice(0,500)));
+await p.goto('file:///home/user/game/dist/Updraft.html');await p.waitForFunction(()=>window.GAME?.mode==='title',null,{timeout:90000});await p.evaluate(fs.readFileSync('/tmp/brain.out.js','utf8'));
+await p.evaluate(()=>{const G=GAME;G.halt=true;G.clock=G.pt||0;
+ const fire=(t,id,x,y,el)=>{(el||document.elementFromPoint(x,y)||document.body).dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',isPrimary:id===11,clientX:x,clientY:y,bubbles:true,cancelable:true,composed:true}))};
+ const held={};const btn=(k,on)=>{const e=document.querySelector(`#touch [data-k="${k}"]`);if(!on&&held[k]){fire('pointerup',held[k].id,held[k].x,held[k].y,held[k].e.isConnected?held[k].e:window);delete held[k];return}if(on&&held[k]&&!held[k].e.isConnected){delete held[k];return}if(on&&!held[k]&&e){const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y)?.closest('[data-k]');if(h!==e)throw Error('button '+k+' is covered');held[k]={e,x,y,id:20+'abzpu'.indexOf(k[0])+k.length*5};fire('pointerdown',held[k].id,x,y)}};
+ let st=null;const stick=(x,y)=>{const m=Math.hypot(x,y);if(m<.02){if(st){fire('pointerup',11,st[0],st[1],window);st=null}return}const T=G.touch;if(!st){st=[innerWidth*.17,innerHeight*.66];fire('pointerdown',11,...st);if(T.id!==11)throw Error('stick not taken')}const l=(.09+.91*Math.pow(Math.min(1,m),1/1.3))*T.R;fire('pointermove',11,T.o[0]+x/m*l,T.o[1]-y/m*l,window)};
+ window.fly=async(id,maxS)=>{await G.brief(id);G.clock+=17;G.frame(G.clock);G.act('start');G.frame(G.clock);const m=G.m,v=m.v,g=BRAIN(G.def,G.w,m),D=G.gfx.frame,h=G.hud.draw;G.gfx.frame=()=>{};G.hud.draw=()=>{};let shell=0,hold=null,used=new Set();try{for(let n=0;n<maxS*60&&G.mode==='fly'&&m.state==='play';n++){
+   const aim=v.aim&&{...v.aim},q=g.next();if(q.done)break;const i=q.value;
+   if(v.kind==='shell'){if(v.state==='aim'){const t=hold&&hold.n-->0?hold:(hold={...v.aim,n:240});Object.assign(v.aim,aim);const dy=t.yaw-aim.yaw,de=t.el-aim.el,dp=t.pow-aim.pow;stick(Math.abs(dy)<.0015?0:Math.max(-1,Math.min(1,dy*12)),Math.abs(de)<.0015?0:Math.max(-1,Math.min(1,de*12)));btn('pu',dp>.006);btn('pd',dp<-.006);const ok=Math.abs(dy)<.003&&Math.abs(de)<.003&&Math.abs(dp)<.008;shell=ok?shell+1:0;btn('a',shell===12);if(shell>14)shell=0}else{hold=null;stick(0,0);for(const k of['pu','pd','a'])btn(k,false)}}
+   else{stick(i.x||0,i.y||0);btn('a',!!(i.a||i.aP));btn('b',!!(i.b||i.bP));btn('z',!!(i.z||i.zP)&&v.kind!=='glider')}
+   for(const k in held)used.add(k);G.clock+=1000/60;G.frame(G.clock)}
+  for(let n=0;n<400&&G.mode==='fly';n++){stick(0,0);for(const k of Object.keys(held))btn(k,false);G.clock+=1000/60;G.frame(G.clock)}}finally{G.gfx.frame=D;G.hud.draw=h}
+  const s=G.score||m.score();const r=`${id} ${m.state} ${G.mode} t ${m.t.toFixed(0)} score ${s.total} ${s.lines.map(l=>l.k+':'+l.v).join(' ')} buttons ${[...used].join()} left ${[...G.inp.k].join()||'none'} ${v.crashed?'CRASHED':''}`;return r}});
+for(const id of ids)try{console.log(await p.evaluate(id=>fly(id,330),id))}catch(e){console.log(id,'FAILED',e.message.slice(0,300))}
+await b.close();

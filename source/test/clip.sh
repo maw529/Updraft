@@ -1,0 +1,1 @@
+cd /home/user/game; npx esbuild test/clip.mjs --bundle --platform=node --format=esm --loader:.webp=empty --loader:.mp3=empty --loader:.bin=empty --outfile=/tmp/clip.mjs --log-level=error && node /tmp/clip.mjs "$@"

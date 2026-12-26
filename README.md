@@ -1,0 +1,58 @@
+# Updraft
+
+A flying game for your browser, in the spirit of the classic flight school games. Take a hang glider, jet pack, gyrocopter or seaplane over five islands, earn your badges, or just explore.
+
+![The pyramid, floating ruins and lagoon of Isla Ixkaan, with the seaplane and gyrocopter](docs/islands.jpg)
+
+## Play
+
+1. Open [Updraft.html](Updraft.html) and press the **Download raw file** button (the arrow at the top right of the file).
+2. Open the downloaded file in Chrome or Edge.
+
+The whole game is that one file, about 8 MB. There is nothing to install, and your progress is saved in your browser. If it runs slowly, choose a lower picture quality in Settings.
+
+## What's in it
+
+- **Flight school:** tests for the hang glider, jet pack, gyrocopter and seaplane, each scored out of 100
+- **Bonus games:** skydiving, cannonball and spring boots
+- **Free flight:** any island, at any hour, with golden feathers and secrets to find
+- **Today's flight:** a new course every day
+- **Five islands:** Isla Marisol, Frosthollow, Mikazuki, Little Nation and Isla Ixkaan
+- **Extras:** a pilot creator, film replays, photo mode and a flying club that grows as you earn badges
+
+## Controls
+
+| | Keyboard | Controller |
+|---|---|---|
+| Steer | WASD or arrow keys | Left stick |
+| Main action (throttle up, strong jet, flare, flap) | Space | A |
+| Second action (throttle down, weak jet, brake) | Shift | B |
+| Special (hover, missile, drop water, camera) | F | Right trigger |
+| Change view | V | Y |
+| Photo mode | P | D-pad up |
+| Restart | R | Back |
+| Pause | Esc | Start |
+
+The game shows the controls for each vehicle as you fly. On a touch screen, a stick and buttons appear by themselves.
+
+![Touch controls and the main menu](docs/touch-controls.jpg)
+
+![The pilot creator](docs/pilot-creator.jpg)
+
+## Build it yourself
+
+With [Node.js](https://nodejs.org) installed:
+
+```
+cd source
+npm install
+node build.mjs
+```
+
+The game is written to `source/dist/Updraft.html`. The scripts in `source/test` and `source/tools` are the ones used during development, and many expect the source to be in `/home/user/game`.
+
+## Credits
+
+Updraft's islands, characters and names are original. It is built with [three.js](https://threejs.org) (MIT), tree shapes and textures from ez-tree by Daniel Greenheck (MIT), textures from Poly Haven and ambientCG (CC0), recorded sounds from the Fast Motion SFX pack (CC0), and the fonts Dela Gothic One and Bricolage Grotesque (SIL Open Font License).
+
+Details are in [source/assets/CREDITS.md](source/assets/CREDITS.md), and the licence texts are in [licenses](licenses).

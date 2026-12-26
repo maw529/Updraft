@@ -1,0 +1,1 @@
+import {SONGS} from '../src/audio.js';for(const [k,s] of Object.entries(SONGS)){const b=s.mel.split('|');console.log(k,s.ch.length,b.length,b.map(x=>x.trim().split(/\s+/).reduce((a,q)=>a+ +q.split(':')[1],0)).join())}

@@ -1,0 +1,4 @@
+import * as THREE from 'three';import {Gfx,initMaterials,U} from '../src/gfx.js';import {World} from '../src/world.js';import * as A from '../src/actors.js';import * as VV from '../src/vehicles.js';
+window.go=async(id,tod)=>{if(!window.G){initMaterials();window.G=new Gfx(document.querySelector('canvas'),'high')}if(window.W)W.dispose();G.setTOD(tod,null);const w=window.W=new World(id,G);await w.build();G.setTOD(tod,w.hf);for(let i=0;i<30;i++)w.update(.05,G.cam.position,G.cam.position);return 1};
+window.shot=(p,t,fov=60,sr=90)=>{const c=G.cam;c.fov=fov;c.position.set(...p);c.lookAt(...t);c.updateProjectionMatrix();c.updateMatrixWorld();for(let i=0;i<14;i++)W.update(.02,c.position,c.position);W.clouds.fill(c.position);G.sunV=1;const f=new THREE.Vector3(...t);if(f.distanceTo(c.position)>sr)f.sub(c.position).setLength(sr).add(c.position);G.frame(.02,f,sr);return G.r.info.render.triangles+' '+G.r.info.render.calls};
+window.A=A;window.T3=THREE;window.VV=VV;

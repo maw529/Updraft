@@ -1,0 +1,11 @@
+// node snap.mjs html quality out : approach a mountainside in small steps, print sharpness change per step
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+const [html,q,out]=process.argv.slice(2);const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({reducedMotion:'reduce',viewport:{width:640,height:360}});p.on('pageerror',e=>console.log(e.message));
+await p.goto('file://'+html);await p.waitForFunction(()=>window.GAME?.mode==='title',null,{timeout:60000});
+const r=await p.evaluate(async q=>{const G=GAME;G.halt=true;G.gfx.setQuality(q);if(G.w){G.clearFlight();G.w.dispose();G.w=null}await G.gfx.textures();await G.loadWorld('marisol','day');G.mode='menu';G.ui.style.display='none';const w=G.w,c=G.gfx.cam,V=G.tmpV.constructor;
+ // steepest dry spot, seen along its own downhill direction
+ let b=null;for(let x=-900;x<900;x+=30)for(let z=-900;z<900;z+=30){const h=w.hf.at(x,z),s=w.hf.slope(x,z);if(h>120&&(!b||s>b[3]))b=[x,h,z,s]}const n=w.hf.normal(b[0],b[2],{}),l=Math.hypot(n.x,n.z),D=[n.x/l,n.z/l];const cv=document.createElement('canvas');cv.width=640;cv.height=360;const g=cv.getContext('2d',{willReadFrequently:true});const S=[],F=[];
+ for(let d=300;d>=40;d-=7){c.position.set(b[0]+D[0]*d,b[1]+d*.25,b[2]+D[1]*d);c.up.set(0,1,0);c.lookAt(b[0],b[1],b[2]);G.setFov(24);c.updateMatrixWorld();G.w.update(.0,c.position,null);G.gfx.frame(.0,new V(b[0],-900,b[2]),80);g.drawImage(G.gfx.canvas,0,0,640,360);const a=g.getImageData(220,80,200,200).data;let e=0;const L=i=>a[i]*.3+a[i+1]*.6+a[i+2]*.1;for(let y=1;y<199;y++)for(let x=1;x<199;x++){const i=(y*200+x)*4;e+=Math.abs(4*L(i)-L(i-4)-L(i+4)-L(i-800)-L(i+800))}S.push([d,e/39204]);if([97,90,83,76,104,69].includes(d))F.push(cv.toDataURL('image/jpeg',.85))}
+ return {b,S,F}},q);
+const s=r.S;console.log(html.split('/').pop(),q,'worst single-step sharpness change',Math.max(...s.slice(1).map((v,i)=>Math.abs(v[1]/s[i][1]-1)*100)).toFixed(0)+'%','|',s.map(v=>v[0]+':'+v[1].toFixed(1)).join(' '));
+const fs=await import('fs');r.F.forEach((f,i)=>fs.writeFileSync(`${out}_${i}.jpg`,Buffer.from(f.split(',')[1],'base64')));await b.close();

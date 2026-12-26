@@ -1,0 +1,1 @@
+import {World} from '../src/world.js';const w=new World('marisol');await w.build();for(let z=-160;z<=130;z+=20){let s=String(z).padStart(5)+':';for(let x=520;x<=780;x+=20)s+=String(w.hf.at(x,z)|0).padStart(4)+(w.solids.floor(x,z,999)>w.hf.at(x,z)?'#':' ');console.log(s)}

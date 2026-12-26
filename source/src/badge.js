@@ -1,0 +1,5 @@
+// Winged badge, drawn as SVG. Level 1 bronze, 2 silver, 3 gold.
+const M={0:['#d9ccb0','#c9bb9c','#b7a985'],1:['#e0a272','#b9713f','#8a4e28'],2:['#f1f5f8','#b9c6d0','#7f909e'],3:['#ffe07a','#f0b429','#b27c0c']};
+const I={glider:'M-19 5 0-11 19 5 0 0Z',belt:'M-8-12h6v16h-6zM2-12h6v16H2zM-7 7l2 7 2-7zM3 7l2 7 2-7z',plane:'M-2-13h4l1 6h17v5l-17 1.500-1 8 5 2v3H-7v-3l5-2-1-8L-20-2v-5h17zM-11-12h3V4h-3zM8-12h3V4H8z',gyro:'M-20-9h40v3.500H-20zM-2-6h4v7h-4zM-9 1H9l-3 9H-6z'};
+export function badge(v,b,s=120){const [l,m,d]=M[b],w=f=>`<g transform="scale(${f} 1)">${[0,1,2,3].map(i=>`<path d="M26 ${-14+i*9}H${86-i*13}q-3 8-14 8H26z" fill="${i%2?m:l}" stroke="${d}" stroke-width="2"/>`).join('')}</g>`;
+ return `<svg class="badge" width="${s}" height="${s*.42}" viewBox="-92 -38 184 77" aria-hidden="true">${w(1)}${w(-1)}<circle r="34" fill="${m}" stroke="${d}" stroke-width="3"/><circle r="26" fill="${b?'#12304d':'#eee2c8'}" stroke="${l}" stroke-width="2.500"/><path d="${I[v]}" fill="${b?l:'#c9bb9c'}"/></svg>`}

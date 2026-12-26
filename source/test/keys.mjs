@@ -1,0 +1,8 @@
+// real-time keyboard walk through the menus into a flight, using the packaged file
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:480,height:270}});let errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('request',r=>{if(!/^(file|data|blob)/.test(r.url()))errs.push('NET '+r.url())});
+await p.goto('file:///home/user/game/dist/Updraft.html');await p.waitForFunction(()=>window.GAME?.mode==='title',null,{timeout:60000});
+const st=()=>p.evaluate(()=>GAME.mode+' | '+(GAME.sel?.dataset.a||'')+(GAME.m?' '+GAME.m.def?.id+' '+GAME.m.state+' '+GAME.m.t.toFixed(1)+' y'+GAME.m.v.p.y.toFixed(0)+' bank '+(GAME.m.v.bank||0).toFixed(2):''));
+const k=async(key,w=700)=>{await p.keyboard.press(key,{delay:120});await p.waitForTimeout(w);console.log(key.padEnd(10),await st())};
+await k('Enter');await k('ArrowDown');await k('ArrowUp');await k('Enter');await k('Enter',3000);await k('Enter',1500);await p.keyboard.down('ArrowRight');await p.waitForTimeout(2500);console.log('hold right',await st());await p.keyboard.up('ArrowRight');await k('KeyV');await k('KeyF');await k('Space');await k('KeyF');await k('Escape');await k('ArrowDown');await k('Enter',1500);await k('Escape');await k('ArrowDown');await k('ArrowDown');await k('ArrowDown');await k('Enter');await k('Escape');await k('ArrowDown');await k('Enter',900);
+console.log('info',await p.evaluate(()=>{const o=[];return JSON.stringify(GAME.gfx.r.info.memory)+' errs'}),errs);await b.close();

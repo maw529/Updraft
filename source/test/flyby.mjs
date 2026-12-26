@@ -1,0 +1,11 @@
+// Nobody may appear or vanish inside the picture: measures the real model and its trail on every first and last frame.
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+const [w,h]=(process.argv[2]||'1120x630').split('x').map(Number);const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log('PAGEERR',e.message));
+await p.goto('file://'+process.cwd()+'/dist/Updraft.html');await p.waitForFunction(()=>window.GAME&&GAME.mode==='title',null,{timeout:60000});
+const r=await p.evaluate(()=>{const G=GAME;G.halt=true;let clk=G.pt||0;G.gfx.frame=()=>{};const cam=G.gfx.cam,V=cam.position.constructor,q=new V();const inside=o=>{o.updateMatrixWorld(true);let n=0;o.traverse(m=>{if(!m.isMesh)return;let v=m;while(v){if(!v.visible)return;v=v.parent===G.gfx.scene?null:v.parent}const a=m.geometry.attributes.position,s=Math.max(1,a.count/60|0);for(let i=0;i<a.count;i+=s){q.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld).project(cam);if(Math.abs(q.x)<1&&Math.abs(q.y)<1&&Math.abs(q.z)<1)n++}});return n};
+ const trail=pv=>pv.trails.reduce((s,t)=>s+(t.m.visible?t.p.filter(e=>{if(e[3]<.02)return false;q.set(e[0],e[1],e[2]).project(cam);return Math.abs(q.x)<1&&Math.abs(q.y)<1&&Math.abs(q.z)<1}).length:0),0);
+ const was=new Map(),kinds={},bad=[];let flights=0,unseen=0,air=0,frames=0,longest=0,quiet=0;const t0=performance.now();
+ while(performance.now()-t0<45000&&flights<220){const d=16.7+Math.random()*20;clk+=d;G.frame(clk);frames++;const now=new Set(G.fb.air.map(a=>a));for(const a of now){const i=inside(a.c.pv.g);if(!was.has(a)){flights++;kinds[a.c.kind]=(kinds[a.c.kind]||0)+1;if(i)bad.push('in '+a.c.kind);was.set(a,{i,tr:0,seen:0})}else{const o=was.get(a);o.i=i;o.tr=trail(a.c.pv);o.seen+=i?d/1000:0}}
+  for(const [a,o] of was)if(!now.has(a)){if(o.i||o.tr)bad.push('out '+a.c.kind+' '+o.i+'/'+o.tr);if(!o.seen)unseen++;longest=Math.max(longest,o.seen);was.delete(a)}if(now.size){air++;quiet=0}}
+ return {flights,kinds,bad:bad.slice(0,10),badN:bad.length,unseen,busy:+(air/frames).toFixed(2),minutes:+((clk)/60000).toFixed(1),longest:+longest.toFixed(1)}});
+console.log(w+'x'+h,JSON.stringify(r));await b.close();process.exit(r.badN?1:0);
