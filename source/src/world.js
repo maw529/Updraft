@@ -5,7 +5,7 @@ import {ISLANDS,HeightField,GRID} from './islands.js';
 import {Solids,B} from './build.js';
 import {U,SKY_GLSL,Terrain,Clouds,paintMap,propMat,propMatDS,vegMat,stdMat,patch} from './gfx.js';
 import {Flora,shadeMap} from './flora.js';
-import {BUILD,runway} from './props.js';
+import {BUILD,runway} from './props.js';import {WEATHER} from './build.js';import {yards,paintYards} from './yards.js';
 import {buildDock} from './seaplane.js';
 import {roadsOf,RoadMap,planTraffic,buildRoads,Traffic} from './roads.js';
 import {Life,planSites} from './life.js';
@@ -17,7 +17,8 @@ export class World{
   this.hf=hfCache[id]||(hfCache[id]=new HeightField(this.def));this.roads=(this.def.roads||[]).map(r=>smoothLine(r,8));this._n={x:0,y:1,z:0};this._w={x:0,y:0,z:0};
   const R=this.def.runway;const h=R.hdg*D2R;this.rw={x:R.p[0],z:R.p[1],s:Math.sin(h),c:-Math.cos(h),L:R.len/2,W:R.w/2};
   if(this.def.tunnel)this.tun=this.def.tunnel.pts;}
- async build(step=async()=>{}){runway(this,this.def);BUILD[this.id](this);buildDock(this);this.useRoads();await step(.35);if(!DOM||!this.gfx)return;planSites(this);
+ async build(step=async()=>{}){WEATHER.on=true;try{await this.build2(step)}finally{WEATHER.on=false}}
+ async build2(step){runway(this,this.def);BUILD[this.id](this);buildDock(this);this.useRoads();await step(.35);if(!DOM||!this.gfx)return;planSites(this);yards(this);
   this.terrain=new Terrain(this.hf);this.root.add(this.terrain.group);{const P=[];for(const q of this.net)q.pts.forEach((p,i)=>q.br[i]!==2&&P.push([p[0],p[2]],[p[0]+4,p[2]],[p[0]-4,p[2]],[p[0],p[2]+4],[p[0],p[2]-4]));for(const b of this.solids.all){const k=b.t?b.r:Math.max(b.hx,b.hz);P.push([b.x,b.z],[b.x+k,b.z],[b.x-k,b.z],[b.x,b.z+k],[b.x,b.z-k])}for(const p of this.pads)if(!p.float)P.push([p.x,p.z]);const R=this.rw;for(let a=-R.L;a<=R.L;a+=8)for(const o of[-R.W,0,R.W])P.push([R.x+R.s*a-R.c*o,R.z+R.c*a+R.s*o]);this.terrain.protect(P)}await step(.5);U.uCol.value?.dispose?.();U.uCol.value=paintMap(this.hf,g=>this.paint(g));await step(.7);U.uHalf.value=this.def.size/2;U.uSnow.value=this.def.snow?1:0;U.uRock.value.setRGB(...this.def.rock);U.uRockC.value.set(...({marisol:[.26,.205,.15,.5],frost:[.15,.16,.18,.4],mikazuki:[.19,.17,.145,.55],nation:[.42,.2,.12,.75],ixkaan:[.2,.19,.14,.5]}[this.id]));U.uRockL.value.set(...({marisol:[4,5],frost:[5,6],mikazuki:[6,5],nation:[5,4]}[this.id]||[5,4]));U.uAurora.value=this.id==='frost'?1:0;
   U.uHoles.value.forEach(h=>h.set(0,-9999,0,0));if(this.tun){const P=this.tun;const mouth=(arr)=>{for(let i=0;i<arr.length;i++)if(this.hf.at(arr[i][0],arr[i][2])>arr[i][1]-6)return [arr[Math.max(0,i-1)],arr[Math.min(arr.length-1,i+1)],arr[Math.min(arr.length-1,i+3)]];return []};const a=mouth(P),b=mouth([...P].reverse());const R=this.def.tunnel.r;[a[0],a[1],b[0],b[1]].forEach((p,i)=>p&&U.uHoles.value[i].set(p[0],p[1]+2,p[2],R*1.02));this.mouths=[a[0],b[0]]}
   this.veg();await step(.85);this.cars();this.birds();this.life=new Life(this,this.gfx);this.clouds=new Clouds(this.def,this.def.seed,this.id==='frost'?1.2:1,this.id==='frost'?760:620);this.gfx.sky3.base=this.id==='frost'?820:660;this.root.add(this.clouds.mesh);this.grass();this.gfx.scene.add(this.root);await step(.95)}
@@ -33,6 +34,7 @@ export class World{
    const c=this.def.spots.nyc;g.fillStyle='#5d9c3c';g.fillRect(c[0]-28,c[1]-94,40,64)}
   for(const [c,w] of[[snow?'#dfe5ec':{marisol:'#c9b68e',mikazuki:'#a59a80',ixkaan:'#cfc4a0'}[this.id]||'#b3a27c',11.5],[{marisol:'#77726a',frost:'#4b5059',mikazuki:'#5b5a5e',nation:'#54565a',ixkaan:'#a99a78'}[this.id],7]]){g.strokeStyle=c;g.lineWidth=w;for(const r of this.net){g.beginPath();r.pts.forEach((p,i)=>i&&(!r.br[i]||r.br[i]<2&&this.hf.at(p[0],p[2])>p[1]-1.8)?g.lineTo(p[0],p[2]):g.moveTo(p[0],p[2]));g.stroke()}g.fillStyle=c;for(const e of this.ends||[]){g.beginPath();g.arc(e.p[0],e.p[2],w>10?10.2:7.6,0,TAU);g.fill()}}
   if(this.id==='ixkaan')for(const [c,k] of[['rgba(214,204,168,.35)',22],['rgba(222,213,180,.8)',14]]){g.strokeStyle=c;g.lineWidth=k;for(const L of[[[60,-196],[60,-40],[90,10]],[[60,-150],[-96,-60],[-150,-40]],[[60,-130],[222,-50]],[[60,-176],[130,-206],[170,-206]],[[-96,-60],[-96,-200]]]){g.beginPath();L.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()}g.fillStyle=c;for(const [x,z,q] of[[60,-250,62],[-96,-120,40],[222,-30,34],[190,-205,40]]){g.beginPath();g.arc(x,z,q+k*.4,0,TAU);g.fill()}}
+  paintYards(this,g);
   for(const s of this.sites||[])if(s.sand){const q=g.createRadialGradient(s.x,s.z,s.r*.7,s.x,s.z,s.r*1.15);q.addColorStop(0,s.sand);q.addColorStop(1,s.sand+'00');g.fillStyle=q;g.beginPath();g.arc(s.x,s.z,s.r*1.15,0,TAU);g.fill()}
   const f={marisol:[['fair',90,'#d8c39a'],['church',28,'#d8c39a'],['hotel',58,'#e6d8b8'],['castle',46,'#b9ad97']],frost:[['refinery',170,'#8d9299'],['village',26,'#c9ced6']],mikazuki:[['pagoda',44,'#c9bfae'],['shrine',40,'#c9bfae'],['onsen',34,'#b9ad9a'],['village',22,'#c9bfae']],nation:[],ixkaan:[['village',118,'#d9c79c'],['warriors',46,'#c9bf98'],['lost',84,'#8f8a5c'],['jaguar',40,'#9c9668'],['moon',37,'#9c9668'],['mirador',34,'#d0c69c'],['cove',60,'#ecdfb8']]}[this.id];for(const [k,r,c] of f){const p=this.def.spots[k];const q=g.createRadialGradient(p[0],p[1],r*.6,p[0],p[1],r);q.addColorStop(0,c);q.addColorStop(1,c+'00');g.fillStyle=q;g.beginPath();g.arc(p[0],p[1],r,0,TAU);g.fill()}}
  // where trees and undergrowth stand

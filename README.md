@@ -2,6 +2,8 @@
 
 A flying game for your browser, in the spirit of the classic flight school games. Take a hang glider, jet pack, gyrocopter or seaplane over five islands, earn your badges, or just explore.
 
+![A hang glider over Isla Marisol](docs/glider.jpg)
+
 ![The pyramid, floating ruins and lagoon of Isla Ixkaan, with the seaplane and gyrocopter](docs/islands.jpg)
 
 ## Play
@@ -13,7 +15,7 @@ Or download it to play offline:
 1. Open [Updraft.html](Updraft.html) and press the **Download raw file** button (the arrow at the top right of the file).
 2. Open the downloaded file in Chrome or Edge.
 
-The whole game is that one file, about 8 MB. There is nothing to install, and your progress is saved in your browser. If it runs slowly, choose a lower picture quality in Settings.
+The whole game is that one file, about 10 MB. There is nothing to install, and your progress is saved in your browser. If the game drops below 20 frames a second for more than 2 seconds, it makes the picture less sharp by itself to keep up. You can also choose a lower picture quality in Settings.
 
 ## What's in it
 
@@ -36,12 +38,13 @@ The whole game is that one file, about 8 MB. There is nothing to install, and yo
 | Photo mode | P | D-pad up |
 | Restart | R | Back |
 | Pause | Esc | Start |
+| Show the frame rate (also in Settings) | ` | |
 
 The game shows the controls for each vehicle as you fly. On a touch screen, a stick and buttons appear by themselves.
 
 ![Touch controls and the main menu](docs/touch-controls.jpg)
 
-![The pilot creator](docs/pilot-creator.jpg)
+![A pilot in a leather jacket and goggles, up close](docs/pilot.jpg)
 
 ## Build it yourself
 
@@ -57,6 +60,6 @@ The game is written to `source/dist/Updraft.html`. The scripts in `source/test` 
 
 ## Credits
 
-Updraft's islands, characters and names are original. It is built with [three.js](https://threejs.org) (MIT), tree shapes and textures from ez-tree by Daniel Greenheck (MIT), textures from Poly Haven and ambientCG (CC0), recorded sounds from the Fast Motion SFX pack (CC0), and the fonts Dela Gothic One and Bricolage Grotesque (SIL Open Font License).
+Updraft's islands, characters and names are original. It is built with [three.js](https://threejs.org) (MIT), tree shapes and textures from ez-tree by Daniel Greenheck (MIT), textures from Poly Haven and ambientCG (CC0), recorded sounds from the Fast Motion SFX pack (CC0), people shaped from the MakeHuman base mesh by Data Collection AB, Joel Palmius and Jonas Hauquier (CC0), and the fonts Dela Gothic One and Bricolage Grotesque (SIL Open Font License).
 
 Details are in [source/assets/CREDITS.md](source/assets/CREDITS.md), and the licence texts are in [licenses](licenses).

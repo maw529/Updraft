@@ -4,6 +4,10 @@ import {TAU,clamp} from './util.js';
 const cache={},cc={};
 const geo=(k,f)=>cache[k]||(cache[k]=(()=>{let g=f();return g.index?g:g})());
 const col=c=>cc[c]||(cc[c]=(()=>{const k=new THREE.Color(c);return [k.r,k.g,k.b]})());
+// scenery colours are the colours of real plaster, tile, steel and old paint: strong hues are muted and slightly darker.
+// on only while an island is being built, so rings, targets and signs of the game itself stay bright
+export const WEATHER={on:false};const wc={};
+const aged=c=>wc[c]||(wc[c]=(()=>{const k=new THREE.Color(c),h={};k.getHSL(h,THREE.SRGBColorSpace);const s=h.l>.9||h.l<.1?h.s*.6:h.s<=.34?h.s:.34+(h.s-.34)*.46;k.setHSL(h.h,s,h.l>.88?.88+(h.l-.88)*.55:h.l*.95,THREE.SRGBColorSpace);return [k.r,k.g,k.b]})());
 const _m=new THREE.Matrix4(),_n=new THREE.Matrix3(),_v=new THREE.Vector3(),_e=new THREE.Euler(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3();
 // surface kind per vertex: n>0 = texture layer n-1 (see tex.js), 0 plain, -1 gloss paint, -2 metal, -3 rubber/leather.
 // When a builder does not say, it is guessed from colour, size and shape.
@@ -18,7 +22,7 @@ export class B{
  pop(){this.M=this.st.pop();return this}
  add(g,c,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,win=0,uvf=null){
   _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz,'YXZ')),_s.set(sx,sy,sz));_m.premultiply(this.M);_n.getNormalMatrix(_m);
-  const tc=g.attributes.color,p=g.attributes.position,n=g.attributes.normal,b=this.P.length/3,k=typeof c==='string'?col(c):c,uv=g.attributes.uv,mt=this.mt!==undefined?(typeof this.mt==='function'?this.mt(c):this.mt):this.em?0:guess(c,Math.max(sx,sy,sz)*this.M.elements[5],!uv&&!g.index,win,!!this.w),R0=(sx+sz)*3.14159;
+  const tc=g.attributes.color,p=g.attributes.position,n=g.attributes.normal,b=this.P.length/3,k=typeof c==='string'?(WEATHER.on&&!this.em?aged(c):col(c)):c,uv=g.attributes.uv,mt=this.mt!==undefined?(typeof this.mt==='function'?this.mt(c):this.mt):this.em?0:guess(c,Math.max(sx,sy,sz)*this.M.elements[5],!uv&&!g.index,win,!!this.w),R0=(sx+sz)*3.14159;
   for(let i=0;i<p.count;i++){_v.fromBufferAttribute(p,i);if(uvf){const q=uvf(_v,_p.fromBufferAttribute(n,i),sx,sy,sz);this.U.push(q[0],q[1])}else{const q=uvAuto(g,_v,_p.fromBufferAttribute(n,i),sx,sy,sz);if(q)this.U.push(q[0],q[1]);else this.U.push(uv?uv.getX(i)*R0:0,uv?uv.getY(i)*(g.type==='SphereGeometry'?sy*3.14:sy):0)}this.T.push(mt);_v.applyMatrix4(_m);this.P.push(_v.x,_v.y,_v.z);_v.fromBufferAttribute(n,i).applyMatrix3(_n).normalize();this.N.push(_v.x,_v.y,_v.z);if(tc)this.C.push(k[0]*tc.getX(i),k[1]*tc.getY(i),k[2]*tc.getZ(i));else this.C.push(k[0],k[1],k[2]);this.F.push(this.em,win,this.sway)}
   if(g.index)for(let i=0;i<g.index.count;i++)this.I.push(b+g.index.getX(i));else for(let i=0;i<p.count;i++)this.I.push(b+i);return this}
  // box: centred on x,z sitting on y
@@ -30,7 +34,7 @@ export class B{
  // gable roof w along x, d along z ridge along x
  roof(x,y,z,w,h,d,c,{ry=0}={}){return this.add(geo('roof',()=>{const s=new THREE.BufferGeometry();const v=[[-.5,0,.5],[.5,0,.5],[.5,1,0],[-.5,1,0],[.5,0,-.5],[-.5,0,-.5]];const f=[[0,1,2],[0,2,3],[4,5,3],[4,3,2],[1,4,2],[5,0,3],[0,5,4],[0,4,1]];const a=[];for(const t of f)for(const i of t)a.push(...v[i]);s.setAttribute('position',new THREE.Float32BufferAttribute(a,3));s.computeVertexNormals();return s}),c,x,y,z,w,h,d,0,ry,0)}
  beam(a,b,r,c,{seg=6,r1=r}={}){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz)||.001;const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l));const e=new THREE.Euler().setFromQuaternion(q,'YXZ');return this.add(geo(`c${(r1/r).toFixed(3)}_${seg}_false`,()=>new THREE.CylinderGeometry(r1/r,1,1,seg,1,false)),c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,l,r,e.x,e.y,e.z)}
- tri(pts,c,{flat=true}={}){const b=this.P.length/3,k=typeof c==='string'?col(c):c;const a=pts.map(p=>_v.set(...p).applyMatrix4(this.M).toArray());const n=new THREE.Vector3().subVectors(new THREE.Vector3(...a[1]),new THREE.Vector3(...a[0])).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...a[2]),new THREE.Vector3(...a[0]))).normalize();a.forEach((p,i)=>{this.P.push(...p);this.N.push(n.x,n.y,n.z);this.C.push(k[0],k[1],k[2]);this.F.push(this.em,0,this.sway);const o=pts[i];this.U.push(o[0],Math.abs(n.y)>.35?o[2]:o[1]);this.T.push(typeof this.mt==='function'?this.mt(c):this.mt||0)});for(let i=1;i<a.length-1;i++)this.I.push(b,b+i,b+i+1);return this}
+ tri(pts,c,{flat=true}={}){const b=this.P.length/3,k=typeof c==='string'?(WEATHER.on&&!this.em?aged(c):col(c)):c;const a=pts.map(p=>_v.set(...p).applyMatrix4(this.M).toArray());const n=new THREE.Vector3().subVectors(new THREE.Vector3(...a[1]),new THREE.Vector3(...a[0])).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...a[2]),new THREE.Vector3(...a[0]))).normalize();a.forEach((p,i)=>{this.P.push(...p);this.N.push(n.x,n.y,n.z);this.C.push(k[0],k[1],k[2]);this.F.push(this.em,0,this.sway);const o=pts[i];this.U.push(o[0],Math.abs(n.y)>.35?o[2]:o[1]);this.T.push(typeof this.mt==='function'?this.mt(c):this.mt||0)});for(let i=1;i<a.length-1;i++)this.I.push(b,b+i,b+i+1);return this}
  lathe(x,y,z,prof,c,{seg=20,s=1}={}){return this.add(new THREE.LatheGeometry(prof.map(p=>new THREE.Vector2(p[0],p[1])),seg),c,x,y,z,s,s,s)}
  cbox(x,y,z,w,h,d,ry=0){_v.set(x,y,z).applyMatrix4(this.M);const e=this.M.elements,base=Math.atan2(-e[2],e[0]),s=Math.hypot(e[0],e[1],e[2]);const a=base+ry;this.w.addCollider({t:0,x:_v.x,z:_v.z,y0:_v.y,y1:_v.y+h*s,hx:w*s/2,hz:d*s/2,c:Math.cos(a),s:Math.sin(a)});return this}
  ccyl(x,y,z,r,h){_v.set(x,y,z).applyMatrix4(this.M);const e=this.M.elements,s=Math.hypot(e[0],e[1],e[2]);this.w.addCollider({t:1,x:_v.x,z:_v.z,y0:_v.y,y1:_v.y+h*s,r:r*s});return this}

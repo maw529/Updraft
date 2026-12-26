@@ -3,15 +3,16 @@ import * as THREE from 'three';
 import {B} from './build.js';
 import {propMat,propMatDS,sailMat} from './gfx.js';
 import {TAU} from './util.js';
-export {Pilot} from './body.js';export {PILOTS} from './look.js';
+export {Pilot} from './body.js';export {PILOTS} from './look.js';export {beltModel,gyroModel,chuteModel,cannonModel} from './machines.js';
 export const POSES={
  stand:{aL:[0,0,-.12],aR:[0,0,.12],aL2:[.15,0,0],aR2:[.15,0,0]},
  cheer:{aL:[0,0,-2.6],aR:[0,0,2.6],aL2:[.2,0,-.2],aR2:[.2,0,.2],lL:[0,0,-.12],lR:[0,0,.12],head:[.2,0,0]},
  wave:{aL:[0,0,-.2],aR:[0,0,2.4],aR2:[0,0,.5],head:[0,-.2,0]},
  sad:{head:[-.6,0,0],torso:[-.35,0,0],aL:[-.25,0,-.05],aR:[-.25,0,.05]},
- prone:{hips:[-1.35,0,0],aL:[1.12,0,-.34],aR:[1.12,0,.34],aL2:[.42,0,.1],aR2:[.42,0,-.1],head:[1.0,0,0],lL:[-.12,0,0],lR:[-.02,0,0],lL2:[-.1,0,0],lR2:[-.18,0,0]},
+ prone:{hips:[-1.35,0,0],aL:[1.12,0,-.34],aR:[1.12,0,.34],aL2:[.42,0,.1],aR2:[.42,0,-.1],head:[1.22,0,0],lL:[-.12,0,0],lR:[-.02,0,0],lL2:[-.1,0,0],lR2:[-.18,0,0]},
  hang:{hips:[0,0,0],aL:[1.5,0,-.35],aR:[1.5,0,.35],aL2:[.5,0,0],aR2:[.5,0,0],lL:[.35,0,-.05],lR:[.15,0,.05],lL2:[-.5,0,0],lR2:[-.3,0,0]},
  sit:{lL:[1.45,0,-.14],lR:[1.45,0,.14],lL2:[-1.25,0,0],lR2:[-1.25,0,0],aL:[.75,0,-.1],aR:[.75,0,.1],aL2:[.8,0,.2],aR2:[.8,0,-.2]},
+ recline:{lL:[1.50,0,-.10],lR:[1.50,0,.10],lL2:[-.55,0,0],lR2:[-.55,0,0],aL:[.75,0,-.1],aR:[.75,0,.1],aL2:[.8,0,.2],aR2:[.8,0,-.2]},
  belt:{aL:[.45,0,-.35],aR:[.45,0,.35],aL2:[1.15,0,.1],aR2:[1.15,0,-.1],lL:[.12,0,-.08],lR:[-.05,0,.08],lL2:[-.35,0,0],lR2:[-.2,0,0]},
  spread:{hips:[-1.45,0,0],aL:[.25,0,-1.35],aR:[.25,0,1.35],aL2:[.9,0,0],aR2:[.9,0,0],head:[.85,0,0],lL:[-.25,0,-.35],lR:[-.25,0,.35],lL2:[-.85,0,0],lR2:[-.85,0,0]},
  bullet:{hips:[-1.45,0,0],aL:[-.1,0,-.06],aR:[-.1,0,.06],head:[.5,0,0]},
@@ -40,37 +41,37 @@ export const LIVERIES=[
 ];
 // the colour of one sail panel: t along the wing, u from front to back, s the side
 const sailCol=(L,t,u,s)=>{const c=L.c;switch(L.p){case 'bands':return u<.34?c[0]:u<.67?c[1]:t<.12?c[2]:c[0];case 'check':return t<.1?c[2]:(Math.floor(t*10)+Math.floor(u*3))%2?c[0]:c[1];case 'rays':return t<.1?c[2]:Math.floor(t*10)%2?c[0]:c[1];case 'halves':return t<.08?c[2]:s>0?(u<.5?c[0]:c[1]):(u<.5?c[1]:c[0]);case 'chevron':return t>.9?c[2]:Math.floor(t*5)%2?c[1]:c[0];case 'tips':return t>.72||u>.84?c[1]:c[0]}return null};
-export function gliderModel(pilot,L){const g=new THREE.Group();const b=new B(),c=L.c;b.mt=10;const sp=5.1;
- // sail panels
- const sl={rays:-1.5,chevron:1.5}[L.p]||0,rows=20,ch=sl?10:6;const nose=[0,.35,-1.9];for(const s of[-1,1])for(let i=0;i<rows;i++){const t0=i/rows,t1=(i+1)/rows,j=(i/rows*10)|0;const le=t=>[s*sp*t,.35-.34*t+.12*Math.sin(t*3)-.03,-1.9+2.75*t+.25*t*t],te=t=>[s*sp*t,.22-.18*t+.3*Math.sin(t*Math.PI)*.55,1.0+.35*t+.22*Math.sin(t*Math.PI)-.12*(i%2)*0];const at=(t,u)=>{t+=sl*(u-.5)*t*(1-t);const a=le(t),e=te(t),l=.8*(1-t*.8)*u*(1-u);return [a[0]+(e[0]-a[0])*u,a[1]+(e[1]-a[1])*u+l,a[2]+(e[2]-a[2])*u]};const k=j<2?c[2]:j%3===2?c[1]:c[0];const f=(a,b2,c2,d,q)=>b.tri(s>0?[a,d,c2,b2]:[a,b2,c2,d],sailCol(L,(t0+t1)/2,(q+.5)/ch,s)||k);for(let q=0;q<ch;q++)f(at(t0,q/ch),at(t1,q/ch),at(t1,(q+1)/ch),at(t0,(q+1)/ch),q)}
- const sail=b.mesh(sailMat);sail.geometry.computeVertexNormals();g.add(sail);
- const f=new B(),m='#d9dee3';f.mt=c=>c===m?-2:-3;f.beam(nose,[-sp,.02,1.12],.03,m);f.beam(nose,[sp,.02,1.12],.03,m);f.beam(nose,[0,.28,1.3],.03,m);f.beam([-2.4,.13,-.45],[2.4,.13,-.45],.026,m);f.beam([0,.3,-.4],[0,1.0,-.4],.02,m);
- f.beam([0,.25,-.5],[-.62,-1.22,-.62],.022,m);f.beam([0,.25,-.5],[.62,-1.22,-.62],.022,m);f.beam([-.62,-1.22,-.62],[.62,-1.22,-.62],.024,'#30343b');
- for(const s of[-1,1]){f.beam([s*.62,-1.22,-.62],[s*2.4,.1,-.45],.006,'#444');f.beam([s*.62,-1.22,-.62],nose,.006,'#444');f.beam([s*.62,-1.22,-.62],[0,.28,1.3],.006,'#444');f.beam([0,1,-.4],[s*2.4,.13,-.45],.005,'#444')}
- g.add(f.mesh(propMat));const h=new THREE.Group();h.position.set(0,-.75,-.12);h.add(pilot.g);g.add(h);const st=new B();st.beam([0,.95,-.1],[0,.1,.05],.012,c[0]);const sm=st.mesh(propMat);h.add(sm);
- g.userData={kind:'glider',pilot,harness:h,off:1.62,sail,tips:[[-sp,.02,1.1],[sp,.02,1.1]]};return g}
-export function beltModel(pilot,L){const g=new THREE.Group(),c=L.c;pilot.g.position.y=.05;g.add(pilot.g);const b=new B();const t=pilot.parts.torso;
- for(const s of[-1,1]){b.cyl(s*.12,.02,.24,.095,.095,.42,c[0],{seg:16});b.sph(s*.12,.44,.24,.095,c[1],{seg:14});b.cyl(s*.12,-.05,.24,.06,.095,.07,'#8c949c',{seg:14});b.beam([s*.1,.42,.24],[s*.42,.46,.2],.032,'#aab2ba');b.cyl(s*.44,.2,.2,.07,.045,.24,'#c7ced4',{seg:12});b.beam([s*.12,.1,.12],[s*.3,.1,-.34],.018,'#3a3f45');b.cyl(s*.3,.06,-.36,.022,.022,.12,'#20242a',{seg:8})}
- b.box(0,.05,.19,.3,.3,.08,'#3a3f45');b.box(0,.14,.345,.1,.1,.02,c[1]);t.add(b.mesh(propMat));
- const flames=[-1,1].map(s=>{const f=new THREE.Mesh(new THREE.ConeGeometry(.055,1,10,1,true).rotateX(Math.PI).translate(0,-.5,0),new THREE.MeshBasicMaterial({color:new THREE.Color(1.2,2.6,5.5),transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));f.position.set(s*.44,.2,.2);t.add(f);return f});
- g.userData={kind:'belt',pilot,flames,off:.92};return g}
-export function gyroModel(pilot,L){const g=new THREE.Group(),c=L.c;const b=new B(),m='#c8d0d8',d='#2b2f36';
- b.lathe(0,0,0,[[0,-1.05],[.16,-1],[.34,-.75],[.46,-.3],[.46,.1],[.4,.45],[.3,.6]],c[0],{seg:20});const pod=b; // rotate pod so axis is z
- g.userData={};const hull=new B();hull.push(0,-.32,-.55,0,Math.PI/2,0);hull.lathe(0,0,0,[[0,1.35],[.12,1.3],[.3,1.02],[.43,.5],[.46,0],[.42,-.42],[.32,-.62]],c[0],{seg:22});hull.lathe(0,0,0,[[.468,.12],[.47,.0],[.465,-.12]],c[1],{seg:22});hull.pop();
- hull.sph(0,-.32,-1.88,.09,c[1],{seg:12});hull.beam([0,-.45,0],[0,-.35,2.3],.05,m);hull.beam([0,-.4,.1],[0,1.28,.22],.045,m);hull.beam([0,.2,.12],[0,-.4,.9],.03,m);
- hull.box(0,-.12,.75,.55,.42,.5,d);for(let i=0;i<4;i++)hull.cyl(i%2?.33:-.33,-.02,.62+.24*(i>1),.07,.07,.24,'#8c949c',{rz:Math.PI/2,seg:10});hull.beam([.2,-.1,.95],[.24,.05,1.3],.03,'#7a828a');
- hull.box(0,-.4,2.35,.05,1.05,.62,c[0]);hull.box(0,.45,2.42,.055,.22,.5,c[1]);hull.box(0,-.34,2.2,1.35,.045,.46,c[2]);for(const s of[-1,1])hull.box(s*.66,-.5,2.24,.04,.46,.42,c[0]);
- // gear, windscreen, tubes
- for(const s of[-1,1]){hull.beam([0,-.45,.35],[s*.92,-.86,.45],.035,m);hull.beam([0,-.1,.4],[s*.92,-.86,.45],.02,m);hull.beam([s*.42,-.35,-.3],[s*1.02,-.32,-.15],.03,m);hull.cyl(s*1.02,-.36,-.15-.35,.075,.075,.7,'#4a5158',{rx:Math.PI/2,seg:10});hull.cone(s*1.02,-.4,-.62,.07,.16,c[1],{rx:-Math.PI/2,seg:10})}
- hull.beam([0,-.55,-1.25],[0,-.86,-1.3],.03,m);g.add(hull.mesh(propMat));
- const ws=new THREE.Mesh(new THREE.SphereGeometry(.42,18,10,0,TAU,0,Math.PI*.42).rotateX(-.95),new THREE.MeshPhysicalMaterial({color:'#bfe6f2',transparent:true,opacity:.32,roughness:.05,side:THREE.DoubleSide}));ws.position.set(0,-.08,-.85);g.add(ws);
- const wheel=(x,y,z,r)=>{const w=new B();w.tor(0,0,0,r*.72,r*.28,'#1b1d21',{ry:Math.PI/2,seg:20,tseg:8});w.cyl(-.04,-.0,0,r*.5,r*.5,.08,'#dfe4e8',{rz:Math.PI/2,seg:12});const o=w.mesh(propMat);o.position.set(x,y,z);g.add(o);return o};
- const wh=[wheel(-.95,-.86,.45,.19),wheel(.95,-.86,.45,.19),wheel(0,-.88,-1.3,.17)];
- const pr=new THREE.Group();pr.position.set(0,.05,1.12);const pb=new B();pb.box(0,-.85,0,.13,1.7,.03,d);pb.box(0,.7,0,.135,.12,.032,'#ffd23f');pb.box(0,-.82,0,.135,.12,.032,'#ffd23f');pb.sph(0,0,.02,.09,c[1]);pr.add(pb.mesh(propMat));g.add(pr);
- const disc=(r,y,o)=>{const M=new THREE.Mesh(new THREE.CircleGeometry(r,40),new THREE.MeshBasicMaterial({color:'#dfe8ee',transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}));return M};const pd=disc(.86,0,.12);pr.add(pd);
- const ro=new THREE.Group();ro.position.set(0,1.32,.22);ro.rotation.x=.08;const sp=new THREE.Group();ro.add(sp);const rb=new B();rb.box(0,0,0,.2,.035,7.6,c[2]);rb.box(0,.001,3.55,.205,.036,.5,c[0]);rb.box(0,.001,-3.55,.205,.036,.5,c[0]);rb.cyl(0,-.08,0,.09,.07,.18,d);sp.add(rb.mesh(propMat));const rd=disc(3.8,0,.07);rd.rotation.x=-Math.PI/2;ro.add(rd);g.add(ro);
- pilot.g.position.set(0,-.2,-.28);pilot.g.scale.setScalar(.92);g.add(pilot.g);
- g.userData={kind:'gyro',pilot,prop:pr,rotor:sp,rotorDisc:rd,wheels:wh,off:1.05};return g}
-export function chuteModel(L){const g=new THREE.Group(),c=L.c;const b=new B();b.mt=10;const n=11;for(let i=0;i<n;i++){const a0=(i/n-.5)*1.9,a1=((i+1)/n-.5)*1.9,R=4.2;const p=(a,z,o=0)=>[Math.sin(a)*(R+o),Math.cos(a)*(R+o)-R+5.2,z];const k=i%2?c[1]:c[0];b.tri([p(a0,-1.1,.28),p(a0,1.2),p(a1,1.2),p(a1,-1.1,.28)],k);b.tri([p(a0,-1.1,-.12),p(a1,-1.1,-.12),p(a1,1.2),p(a0,1.2)],c[2]);if(i%2==0||i==n-1)for(const z of[-1,.9])b.beam(p(a0,z),[a0>0?.22:-.22,.55,0],.008,'#eee')}g.add(b.mesh(propMatDS));return g}
-export function cannonModel(L){const g=new THREE.Group(),c=L.c;const b=new B();b.cyl(0,0,0,2.6,2.3,.6,'#8a5a34',{seg:20});b.box(-1.15,.5,0,.35,2.2,2.6,c[0]);b.box(1.15,.5,0,.35,2.2,2.6,c[0]);for(const s of[-1,1])b.cyl(s*1.42,1.0,0,1.15,1.15,.22,c[1],{rz:Math.PI/2,seg:18});g.add(b.mesh(propMat));const br=new THREE.Group();br.position.set(0,2.2,0);const d=new B();d.push(0,0,0,0,-Math.PI/2,0);d.lathe(0,0,0,[[0,-1.6],[.6,-1.5],[.95,-1.0],[1.0,-.2],[.86,1.4],[.78,3.4],[.95,3.5],[.95,3.9],[.7,3.9],[.66,1]],c[0],{seg:24});d.tor(0,.2,0,.99,.09,c[1],{rx:Math.PI/2});d.tor(0,1.9,0,.86,.08,c[1],{rx:Math.PI/2});for(let i=0;i<5;i++){d.add(star(),'#fff3c0',0,.75+i*.0,-.96,0,0,0)}d.pop();const m=d.mesh(propMat);br.add(m);g.add(br);g.userData={barrel:br};return g}
-let _star;function star(){return _star||(_star=new THREE.BoxGeometry(.1,.1,.1))}
+// ---- hang glider: a cambered, battened wing with a double surface over the front half, on a tube frame braced with thin wire
+const SP=5.1,BAT=11,smooth=x=>x*x*(3-2*x);
+const wing=(t,u,s,low)=>{const zl=-1.9+2.75*t+.25*t*t,zt=1.0+.35*t+.22*Math.sin(t*Math.PI),c=zt-zl,yl=.32-.34*t+.12*Math.sin(t*3),yt=.22-.18*t+.165*Math.sin(t*Math.PI)+.10*t*t;
+ // a taut sail bows up a little between its ribs, more towards the back
+ const b=Math.abs(Math.sin(t*BAT*Math.PI)),cam=.30*u*(1-u)*(1.25-.5*u)*(1-.35*t),th=c*.10*(1.4845*Math.sqrt(u)-.63*u-1.758*u*u+1.4215*u*u*u-.518*u*u*u*u)*(1-.3*t);
+ const k=low?-.62*th*(1-smooth(Math.max(0,(u-.42)/.2)))-.006:th+.020*b*Math.sqrt(u)*(1-t*.5);
+ return [s*SP*t,yl+(yt-yl)*u+cam*c*.42+k,zl+c*u]};
+export function sailMesh(L){const c=L.c,P=[],N=[],C=[],F=[],T=[],Uv=[],I=[],NT=66,NU=22,sl={rays:-1.5,chevron:1.5}[L.p]||0,col={};const K=h=>col[h]||(col[h]=(q=>[q.r,q.g,q.b])(new THREE.Color(h)));
+ for(const s of[-1,1])for(const low of[0,1]){const nu=low?12:NU,um=low?.62:1;const f=(t,u)=>wing(Math.min(1,Math.max(0,t)),Math.min(1,Math.max(0,u)),s,low),nor=(t,u)=>{const e=.004,a=f(t-e,u),b=f(t+e,u),g=f(t,u+e*(u<.02?.3:1)),h=f(t,Math.max(0,u-e)),x=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],y=[g[0]-h[0],g[1]-h[1],g[2]-h[2]];let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];const l=Math.hypot(...n)||1,q=(n[1]<0?-1:1)*(low?-1:1)/l;return n.map(v=>v*q)};
+  const pt=(i,j)=>{const t=i/NT*.997+.0015,w=j/nu;return [t,w*w*(1.55-.55*w)*um]};
+  for(let i=0;i<NT;i++)for(let j=0;j<nu;j++){const q=[pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1)],tm=(q[0][0]+q[1][0])/2,u0=(q[0][1]+q[2][1])/2,ts=tm-sl*(u0-.5)*tm*(1-tm),jj=(tm*10)|0,hex=low?(u0<.10?c[0]:c[1]):sailCol(L,Math.min(.999,Math.max(0,ts)),u0,s)||(tm<.12?c[2]:jj%3===2?c[1]:c[0]),k=K(hex),b=P.length/3;for(const [t,u] of q){P.push(...f(t,u));N.push(...nor(t,u));C.push(...k);F.push(0,0,0);T.push(10);Uv.push(s*t*SP,u)}const flip=(s>0)!==!!low;flip?I.push(b,b+2,b+1,b,b+3,b+2):I.push(b,b+1,b+2,b,b+2,b+3)}}
+ const g=new THREE.BufferGeometry(),A=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));A('position',P,3);A('normal',N,3);A('color',C,3);A('aFx',F,3);A('aMt',T,1);A('uv',Uv,2);g.setIndex(P.length/3>65535?new THREE.Uint32BufferAttribute(I,1):I);g.computeBoundingSphere();const m=new THREE.Mesh(g,sailMat);m.castShadow=m.receiveShadow=true;return m}
+// a tube with a streamlined section, long side along z
+const foil=(b,p,q,w,d,c)=>{const n=14,ax=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=Math.hypot(...ax),a=new THREE.Vector3(...ax).multiplyScalar(1/l),z=new THREE.Vector3(0,0,1).addScaledVector(a,-a.z).normalize(),x=new THREE.Vector3().crossVectors(a,z),P=[],N=[],I=[];for(let e=0;e<2;e++)for(let i=0;i<=n;i++){const t=i/n*TAU,cz=Math.cos(t),sx=Math.sin(t),r=d*(cz>0?1.5:1),o=e?q:p,w2=w*(cz>0?1-.35*cz*cz:1);P.push(o[0]+x.x*sx*w2+z.x*cz*r,o[1]+x.y*sx*w2+z.y*cz*r,o[2]+x.z*sx*w2+z.z*cz*r);const nn=new THREE.Vector3().addScaledVector(x,sx/w).addScaledVector(z,cz/r).normalize();N.push(nn.x,nn.y,nn.z)}for(let i=0;i<n;i++){const k=n+1;I.push(i,i+1,k+i,i+1,k+i+1,k+i)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));{const v=(i,j)=>P[i*3+j],A=[0,1,2].map(j=>v(1,j)-v(0,j)),B2=[0,1,2].map(j=>v(n+1,j)-v(0,j)),cr=[A[1]*B2[2]-A[2]*B2[1],A[2]*B2[0]-A[0]*B2[2],A[0]*B2[1]-A[1]*B2[0]];if(cr[0]*N[0]+cr[1]*N[1]+cr[2]*N[2]<0)for(let i=0;i<I.length;i+=3){const q=I[i];I[i]=I[i+1];I[i+1]=q}}g.setIndex(I);b.add(g,c,0,0,0)};
+export const FRAME={apex:[0,.23,-.5],corner:[.62,-1.22,-.62]};
+export function gliderModel(pilot,L){const g=new THREE.Group(),c=L.c,sp=SP,sail=sailMesh(L);g.add(sail);
+ const f=new B(),al='#c3c8cc',wire='#6d7378',blk='#1b1d20',ap=FRAME.apex,w=(a,b,r=.0032)=>f.beam(a,b,r,wire,{seg:5});f.mt=c=>c===blk?-3:-2;
+ // keel, king post, control frame
+ f.beam([0,.235,-1.86],[0,.20,1.46],.021,al,{seg:14});f.cyl(0,.185,1.44,.024,.024,.05,blk,{rx:Math.PI/2,seg:12});f.beam([0,.26,-.42],[0,1.03,-.36],.014,al,{seg:10});f.sph(0,1.035,-.36,.020,al,{seg:10});
+ for(const s of[-1,1]){const k=[s*.62,-1.22,-.62];foil(f,ap,k,.0125,.026,al);f.sph(...k,.024,blk,{seg:12});f.cyl(k[0]-s*.02,k[1]-.018,k[2],.019,.019,.036,al,{rz:Math.PI/2,seg:12});f.beam([s*.07,.235,-.5],ap,.016,blk,{seg:10});
+  // rigging: to the nose, the back of the keel, and out to the leading edge. Above, down from the king post
+  const out=wing(.50,.34,s,1);w(k,[s*.02,.225,-1.80]);w(k,[s*.02,.19,1.36]);w(k,out);w([k[0],k[1]+.02,k[2]],[out[0]+s*.01,out[1],out[2]+.03]);w([0,1.03,-.36],[out[0],wing(.50,.34,s,0)[1],out[2]],.0026);f.sph(out[0],out[1]-.005,out[2],.014,blk,{seg:8});
+  for(const q of[.30,.52,.72])w([0,1.03,-.36],wing(q,.965,s,0),.0018);const tp=wing(.985,.3,s,0);f.cyl(tp[0],tp[1]-.02,tp[2]-.03,.016,.016,.10,blk,{rx:Math.PI/2,seg:8})}
+ w([0,1.03,-.36],[0,.33,-1.80],.0026);w([0,1.03,-.36],[0,.23,1.40],.0026);
+ f.beam([-.62,-1.22,-.62],[.62,-1.22,-.62],.0135,al,{seg:14});for(const s of[-1,1])f.beam([s*.16,-1.22,-.62],[s*.40,-1.22,-.62],.0168,blk,{seg:14});
+ // nose cone, hang loop
+ f.mt=0;f.sph(0,.285,-1.865,.092,c[0],{seg:24,sy:.50,sz:1.25,rx:.10});f.mt=-3;f.beam([0,.26,-.20],[0,.10,-.20],.013,blk,{seg:6});g.add(f.mesh(propMat));
+ const h=new THREE.Group();h.position.set(0,-.75,-.12);h.add(pilot.g);g.add(h);
+ // harness lines run from the carabiner to the pilot and are laid out again every frame
+ const lb=new B();lb.mt=-3;lb.cyl(0,-.5,0,1,1,1,'#26282c',{seg:6});const lines=new THREE.InstancedMesh(lb.geom(),propMat,9);lines.frustumCulled=false;lines.castShadow=true;g.add(lines);const cb=new B();cb.mt=-2;cb.tor(0,0,0,.030,.0055,'#b9bec3',{seg:20,tseg:8});const biner=cb.mesh(propMat);biner.scale.set(.75,1.35,1);g.add(biner);
+ const V=()=>new THREE.Vector3(),a=V(),b=V(),d=V(),m=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),sc=V(),inv=new THREE.Matrix4(),pts=pilot.hangPoints?.()||[];
+ const rig=()=>{g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert();const top=a.set(0,.10,-.20),hook=V();pilot.parts.torso.localToWorld(hook.set(0,.20,.42)).applyMatrix4(inv);hook.lerp(top,.35);const put=(i,p,r,s)=>{d.copy(r).sub(p);const l=d.length();q.setFromUnitVectors(up,d.normalize());m.compose(sc.copy(p).add(r).multiplyScalar(.5),q,new THREE.Vector3(s,l,s));lines.setMatrixAt(i,m)};put(0,top,hook,.011);biner.position.copy(hook);pts.forEach(([o,p],i)=>{b.set(...p);o.localToWorld(b).applyMatrix4(inv);put(i+1,hook,b,.0042)});lines.count=pts.length+1;lines.instanceMatrix.needsUpdate=true};
+ g.userData={kind:'glider',pilot,harness:h,off:1.62,sail,rig,tips:[[-sp,.02,1.1],[sp,.02,1.1]]};return g}

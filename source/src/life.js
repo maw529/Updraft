@@ -1,5 +1,6 @@
 // Everyday life on the islands: people, boats, birds that take fright, a festival, and small surprises.
 // It is only for the eye. Nothing here has a collider, pushes the player or touches a score.
+import {crowdGeom,crowdVert} from './crowd.js';import {HUMAN} from './gfx.js';
 import * as THREE from 'three';
 import {B} from './build.js';
 import {U,propMat,propMatDS,stdMat,patch,SKY_GLSL} from './gfx.js';
@@ -22,7 +23,7 @@ function folkGeom(){const b=new B(),P=[];b.solid=false;b.mt=0;const part=(p,f)=>
  part(0,()=>{b.sph(0,1.14,0,.2,S,{sx:1,sy:1.55,sz:.72,seg:8});b.sph(0,.88,0,.17,L,{sx:1.05,sy:.8,sz:.8,seg:7})});part(5,()=>{b.cyl(0,1.4,0,.05,.05,.1,K,{seg:5});b.sph(0,1.6,0,.125,K,{sy:1.15,seg:8});b.sph(0,1.645,.018,.137,H,{sy:.95,seg:8})});
  for(const s of[-1,1]){part(s<0?1:2,()=>{b.cyl(s*.235,1.1,0,.045,.058,.28,S,{seg:5});b.cyl(s*.24,.86,0,.034,.042,.26,K,{seg:5});b.sph(s*.24,.84,0,.045,K,{seg:5})});part(s<0?3:4,()=>{b.cyl(s*.09,.06,0,.055,.08,.8,L,{seg:5});b.box(s*.09,0,-.04,.1,.07,.23,D)})}
  const g=b.geom();g.setAttribute('aPart',new THREE.Float32BufferAttribute(P,1));return g}
-let folkG,folkM;const folkMat=()=>folkM||(folkM=stdMat({vertexColors:true,roughness:.85},{key:'folk',vpars:'attribute float aPart;attribute vec3 iA,iB,iC,iD;attribute vec4 iS;mat2 rt(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}',
+let folkG,folkM,fineG,fineM;const folkMat=()=>folkM||(folkM=stdMat({vertexColors:true,roughness:.85},{key:'folk',vpars:'attribute float aPart;attribute vec3 iA,iB,iC,iD;attribute vec4 iS;mat2 rt(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}',
  // iS: how much they wave, walk, their own rhythm, how much they cheer
  vert:`{vec3 k=color.rgb;float hat=step(.5,k.r)*step(.5,k.g);vColor.rgb=hat>.5?iD:iA*step(.5,k.r)+iB*step(.5,k.g)+iC*step(.5,k.b)+vec3(.03)*(1.-min(1.,k.r+k.g+k.b));
  float ph=iS.z,wk=sin(uTime*7.+ph)*iS.y,wv=max(iS.x,iS.w),q=sin(uTime*(8.+fract(ph)*2.)+ph*3.);vec3 p=transformed;if(aPart>.5&&aPart<2.5){float sd=aPart<1.5?-1.:1.;vec3 o=vec3(sd*.215,1.37,0.);p-=o;p.yz=rt(-wk*.6*sd)*p.yz;float up=sd>0.?wv:iS.w;p.xy=rt(sd*(.10+up*(2.45+q*.42)))*p.xy;p+=o;}
@@ -33,7 +34,7 @@ class Folk{
  // o: ring (stand facing the middle), walk, sit still, boat (rides along)
  add(x,z,o={}){const r=this.r,kid=o.kid??r()<.16;this.P.push({x,z,hx:x,hz:z,y:0,h:r()*TAU,s:(kid?.72:1.0+r()*.12)*1.22,ph:r()*40,wv:0,ch:0,wk:0,st:'idle',t:r()*8,dl:.15+r()*1.3,tx:x,tz:z,col:[pick(r,o.cols||COL),pick(r,LEG),pick(r,SKIN),o.hat||pick(r,HAIR)].map(c3),...o});return this.P[this.P.length-1]}
  crowd(x,z,R,n,o={}){const w=this.w,r=this.r;for(let i=0,k=0;i<n&&k<n*8;k++){const a=r()*TAU,q=(o.min||0)+Math.sqrt(r())*(R-(o.min||0)),X=x+Math.cos(a)*q,Z=z+Math.sin(a)*q,h=w.hf.at(X,Z);if(h<1.2||w.hf.slope(X,Z)>.5||w.solids.hit(X,h+1,Z,.7))continue;this.add(X,Z,{walk:r()<.6,...o,y0:undefined});i++}}
- make(q){const n=this.P.length;if(!folkG)folkG=folkGeom();const g=folkG.clone();this.at={};for(const [k,s] of[['iA',3],['iB',3],['iC',3],['iD',3],['iS',4]])g.setAttribute(k,this.at[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*s),s).setUsage(THREE.DynamicDrawUsage));this.m=new THREE.InstancedMesh(g,folkMat(),n);this.m.frustumCulled=false;this.m.castShadow=true;this.m.receiveShadow=true;this.m.count=0;this.w.root.add(this.m);this.P.sort(()=>this.r()-.5);this.P.forEach((p,i)=>{p.i=i;p.gy=NaN})}
+ make(q){const n=this.P.length;const fine=HUMAN.lod>1;if(fine&&!fineG){fineG=crowdGeom();fineM=stdMat({roughness:.82},{key:'crowd',vpars:'varying vec3 vColor;attribute float aPart,aW,aC;attribute vec3 aF,iA,iB,iC,iD;attribute vec4 iS;mat2 rt(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}',vert:crowdVert(fineG),fpars:'varying vec3 vColor;',frag:'diffuseColor.rgb*=vColor;'})}if(!fine&&!folkG)folkG=folkGeom();const g=(fine?fineG.g:folkG).clone();this.at={};for(const [k,s] of[['iA',3],['iB',3],['iC',3],['iD',3],['iS',4]])g.setAttribute(k,this.at[k]=new THREE.InstancedBufferAttribute(new Float32Array(n*s),s).setUsage(THREE.DynamicDrawUsage));this.m=new THREE.InstancedMesh(g,fine?fineM:folkMat(),n);this.m.frustumCulled=false;this.m.castShadow=true;this.m.receiveShadow=true;this.m.count=0;this.w.root.add(this.m);this.P.sort(()=>this.r()-.5);this.P.forEach((p,i)=>{p.i=i;p.gy=NaN})}
  floor(p){const w=this.w,h=w.hf.at(p.x,p.z);return p.up?Math.max(h,w.solids.floor(p.x,p.z,p.up)):Math.max(0,h)}
  step(dt,cam,v,q){const w=this.w,R=q>.9?460:q>.6?340:230,keep=q>.9?1:q>.6?.75:.45,N=this.P.length*keep,near=v&&!v.crashed;let n=0,wav=0,best=1e9;const M=this._M||(this._M=new THREE.Matrix4()),Q=this._Q||(this._Q=new THREE.Quaternion()),E=this._E||(this._E=new THREE.Euler(0,0,0,'YXZ')),A=this._A||(this._A=new THREE.Vector3()),S=this._S||(this._S=new THREE.Vector3());
   for(let i=0;i<this.P.length;i++){const p=this.P[i];if(!p.star&&i>=N)continue;const cx=p.x-cam.x,cz=p.z-cam.z;if(cx*cx+cz*cz>R*R)continue;if(p.on&&!p.on())continue;

@@ -5,3 +5,5 @@
 - Brick, roof tile, plaster, asphalt, palm frond, blossom: drawn by the game.
 
 Recorded sound effects (assets/sfx): Fast Motion SFX pack, CC0 1.0 public domain dedication.
+
+Pilots and islanders: shaped from the MakeHuman base mesh and targets, CC0 1.0, by Data Collection AB, Joel Palmius and Jonas Hauquier.
