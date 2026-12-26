@@ -46,7 +46,7 @@ The whole game is that one file, about 12 MB. There is nothing to install, and y
 | Second action (throttle down, weak jet, brake) | Shift | B |
 | Special (hover, soft dart, drop water, camera, hold to roll) | F | Right trigger |
 | Change view | V | Y |
-| Sea chart, in Free flight | M | |
+| Sea chart, in Free flight | M | D-pad down |
 | Photo mode | P | D-pad up |
 | Restart | R | Back |
 | Pause | Esc | Start |
