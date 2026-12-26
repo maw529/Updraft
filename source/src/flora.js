@@ -25,9 +25,9 @@ function cactus(near){const P=[],N=[],T=[],A=[],I=[],R=near?16:6,q0=.36;const tu
 const K={broad:[['oak',0],['ash',0],['oak',1],['ash',1]],pine:[['pine',0],['pine',1]],pineG:[['pine',0],['pine',1]],maple:[['oak',0],['oak',1],['aspen',0]],sakura:[['oak',0],['oak',1]],palm:[['palm',3],['palm',8]],cactus:[['cactus',0]],bush:[['bush',0]],aspen:[['aspen',0],['aspen',1]],jungle:[['oak',0],['ash',0],['oak',1],['ash',1],['palm',8]],ceiba:[['ash',1],['oak',0]],fern:[['fern',4]]};
 const RE={jungle:[[.4,.86,.22,.72],[.5,.95,.3,.6],[.34,.74,.24,.7],[.62,.92,.24,.6],[.5,.95,.35,.3]],ceiba:[[.4,.8,.24,.65],[.48,.9,.26,.65]],fern:[[.5,.95,.3,.45]],cactus:[[.33,.55,.2,1]],maple:[[1.25,.2,.045,.95],[1.35,.36,.05,.9],[1.5,.2,.04,.8]],sakura:[[1,1,1,0],[1,1,1,0]],pine:[[.55,.8,.55,.55],[.5,.75,.55,.55]],pineG:[[.62,.95,.5,.4],[.55,.85,.5,.45]],broad:[[.62,.86,.34,.5],[.7,.95,.4,.25],[.8,.92,.36,.45],[.62,.86,.36,.4]],bush:[[.7,.9,.4,.4]]};
 const GC={};const variant=(k,i)=>{const [n,s]=K[k][i],cell=k==='sakura'?5:null,key=n+s+'|'+cell;if(!GC[key]){if(n==='cactus')GC[key]={H:5,g:[cactus(true),cactus(false)]};else if(n==='fern')GC[key]={H:2.4,g:[palm(s,true,.5),palm(s,false,.5)]};else if(n==='palm')GC[key]={H:9.4,g:[palm(s,true),palm(s,false)]};else{const q=decode()[n][s],c=cell??q.cell;GC[key]={H:q.H,g:q.lods.map(l=>geo(l,c,q.bark))}}const g=GC[key].g[0];g.computeBoundingBox();const b=g.boundingBox,cy=(b.max.y+0)/2;let R=0;const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>=0)R=Math.max(R,Math.hypot(p.getX(i),p.getY(i)-cy,p.getZ(i)));GC[key].cy=cy;GC[key].R=R}return GC[key]};
-export const LEAF_LIGHT=`uniform vec3 uHemiS,uHemiG;
+export const LEAF_LIGHT=`uniform float uCShadow;uniform vec3 uHemiS,uHemiG;
 vec3 leafLight(vec3 alb,vec3 N,vec3 V,float ao,float sh,float leaf){float nl=dot(N,uSun);float d=mix(max(nl,0.),max(0.,nl*.62+.38),leaf);float tr=leaf*pow(max(dot(-V,uSun),0.),3.)*.75+leaf*max(0.,-nl)*.22;
- vec3 sun=uSunCol*.318*sh;vec3 c=alb*sun*d*(.35+.65*ao)+alb*vec3(1.25,1.2,.45)*sun*tr*(.4+.6*ao);c+=alb*mix(uHemiG,uHemiS,N.y*.5+.5)*(.3+.7*ao);return c;}`;
+ vec3 sun=uSunCol*.318*sh;vec3 c=alb*sun*d*(.35+.65*ao)+alb*vec3(1.25,1.2,.45)*sun*tr*(.4+.6*ao);c+=alb*mix(uHemiG,uHemiS,N.y*.5+.5)*(.36+.7*ao);c+=alb*vec3(1.1,1.05,.6)*uSunCol*sh*(.5-.5*N.y)*(.03+.05*max(uSun.y,0.));return c;}`;
 const RECOL=`vec3 recol(vec3 c,vec4 q){float l=dot(c,vec3(.3,.59,.11));return mix(c,l*q.rgb*1.7,q.a);}`;
 const SNOW=`float sn=uSnow*smoothstep(.42,1.,N.y+(hs-.5)*1.3)*.82;`;
 let ATLAS=null;export const setAtlas=t=>{ATLAS=t};
@@ -42,7 +42,7 @@ function mat(lod){const m=stdMat({map:ATLAS,alphaTest:.42,side:THREE.DoubleSide,
   #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
    sh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
   #endif
-  float leaf=vB.z<0.?1.:0.;sh*=texture2D(uNM,vWp.xz/(uHalf*2.)+.5).b;vec3 al=diffuseColor.rgb;if(leaf<.5){vec3 b=texture(uNor,vec3(vB.xy,vB.z)).rgb;al*=.6+.8*b.b;}
+  float leaf=vB.z<0.?1.:0.;sh*=texture2D(uNM,vWp.xz/(uHalf*2.)+.5).b*(1.-uCShadow*(1.-cloudSun(vWp)));vec3 al=diffuseColor.rgb;if(leaf<.5){vec3 b=texture(uNor,vec3(vB.xy,vB.z)).rgb;al*=.6+.8*b.b;}
   float hs=diffuseColor.g*3.;${SNOW}al=mix(al,vec3(.78,.84,.92),sn);
   reflectedLight.directDiffuse=leafLight(al,N,V,vN4.w,sh,leaf*(1.-sn));reflectedLight.directSpecular=vec3(0.);reflectedLight.indirectSpecular=vec3(0.);reflectedLight.indirectDiffuse=vec3(0.);}`});
  m.shadowSide=THREE.DoubleSide;return m}
@@ -70,7 +70,7 @@ export class Flora{
    fragmentShader:`#include <common>\nvarying vec2 vU,vF;varying vec3 vW;varying vec4 vK;varying float vD,vEl;uniform sampler2D uA0,uA1,uNM;uniform float uVN,uHalf,uSnow;uniform vec2 uLod;`+SKY_GLSL+LEAF_LIGHT+`float hf(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
    void main(){float r=hf(gl_FragCoord.xy);if(vD<uLod.y-(1.-r)*30.)discard;float a=floor(vF.x+r),e=min(3.,floor(vEl+fract(r*7.13)));a=mod(a+16.,8.);vec2 K=vec2(8.,uVN*4.),uv=(vec2(a,vF.y*4.+e)+clamp(vU,.02,.98))/K,gx=dFdx(vU)/K,gy=dFdy(vU)/K;
     vec4 c=textureGrad(uA0,uv,gx,gy);if(c.a<mix(.42,.2,smoothstep(150.,900.,vD)))discard;float cv=c.a;c.rgb/=cv;c.rgb*=c.rgb;vec4 n=textureGrad(uA1,uv,gx,gy)/cv;vec3 N=normalize(n.xyz*2.-1.);float s=sin(vK.x),k=cos(vK.x);N.xz=vec2(N.x*k+N.z*s,-N.x*s+N.z*k);
-    vec3 al=c.rgb*vK.z;float hs=c.g*3.;${SNOW}al=mix(al,vec3(.78,.84,.92),sn);vec3 rel=vW-cameraPosition;float sh=texture2D(uNM,vW.xz/(uHalf*2.)+.5).b;vec3 o=leafLight(al,N,normalize(rel),n.a,sh,1.-sn);gl_FragColor=vec4(fogApply(o,rel),clamp((cv-.42)/max(fwidth(cv),.08)+.6,0.,1.));}`,alphaToCoverage:true}));m.frustumCulled=false;m.renderOrder=.05;this.root.add(m)}
+    vec3 al=c.rgb*vK.z;float hs=c.g*3.;${SNOW}al=mix(al,vec3(.78,.84,.92),sn);vec3 rel=vW-cameraPosition;float sh=texture2D(uNM,vW.xz/(uHalf*2.)+.5).b*(1.-uCShadow*(1.-cloudSun(vW)));vec3 o=leafLight(al,N,normalize(rel),n.a,sh,1.-sn);gl_FragColor=vec4(fogApply(o,rel),clamp((cv-.42)/max(fwidth(cv),.08)+.6,0.,1.));}`,alphaToCoverage:true}));m.frustumCulled=false;m.renderOrder=.05;this.root.add(m)}
  // does a tree crown or trunk stand between two points?
  blocks(a,b){const L=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)||1,S=new Set();for(let d=0;d<=L;d+=24)for(const e of[-10,10])S.add(Math.floor((a.x+(b.x-a.x)*d/L+e)/this.cs)*4096+Math.floor((a.z+(b.z-a.z)*d/L+e)/this.cs));for(const k of S)for(const id of this.grid.get(k)||[]){const t=this.T[id],v=this.vars[t.v],r=v.R*t.s*.62,y=t.y+v.cy*t.s,q=Math.max(0,Math.min(.94,((t.x-a.x)*(b.x-a.x)+(y-a.y)*(b.y-a.y)+(t.z-a.z)*(b.z-a.z))/(L*L)));if(Math.hypot(a.x+(b.x-a.x)*q-t.x,a.y+(b.y-a.y)*q-y,a.z+(b.z-a.z)*q-t.z)<r)return true}return false}
  near(x,z){const a=this.grid.get(Math.floor(x/this.cs)*4096+Math.floor(z/this.cs));return clamp((a?.length||0)/16)}

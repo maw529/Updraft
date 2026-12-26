@@ -4,6 +4,8 @@ A flying game for your browser, in the spirit of the classic flight school games
 
 ![A hang glider over Isla Marisol](docs/glider.jpg)
 
+![Sunset light, clear shallows and breaking waves](docs/light-and-ocean.jpg)
+
 ![The pyramid, floating ruins and lagoon of Isla Ixkaan, with the seaplane and gyrocopter](docs/islands.jpg)
 
 ## Play
@@ -15,7 +17,7 @@ Or download it to play offline:
 1. Open [Updraft.html](Updraft.html) and press the **Download raw file** button (the arrow at the top right of the file).
 2. Open the downloaded file in Chrome or Edge.
 
-The whole game is that one file, about 10 MB. There is nothing to install, and your progress is saved in your browser. If the game drops below 20 frames a second for more than 2 seconds, it makes the picture less sharp by itself to keep up. You can also choose a lower picture quality in Settings.
+The whole game is that one file, about 10 MB. There is nothing to install, and your progress is saved in your browser. If the game drops below 20 frames a second for more than 2 seconds, it makes the picture less sharp by itself to keep up. You can also choose a lower picture quality in Settings, or change shadows, resolution and more one by one under Fine-tune graphics.
 
 ## What's in it
 

@@ -61,7 +61,7 @@ class Bolt{
 export class Weather{
  constructor(gfx){this.gfx=gfx;this.s={...Z};this.k='clear';this.kind='clear';this.gust={dx:.894,dz:.447,ph:0,amp:0};this.fall=new Fall();this.banks=new Banks();this.bolt=new Bolt();gfx.scene.add(this.fall.m,this.banks.m,this.bolt.m);this.base=null;this.dirty=false;this.fl=0;this.nextB=6;this.lens=0;this.flashOn=true;this.sunK=1;this.ambK=1;this.t=0;this.pending=[]}
  // remember the plain light of the hour; called at the end of setTOD
- snap(){const v=k=>U[k].value,c=k=>U[k].value.clone();this.base={sunC:c('uSunCol'),zen:c('uZen'),hor:c('uHor'),glow:c('uGlow'),ct:c('uCloudT'),cs:c('uCloudS'),hs:c('uHemiS'),hg:c('uHemiG'),fog:v('uFogD'),csh:v('uCShadow'),cov:this.gfx.sky3.u.uCov.value,sun:this.gfx.sun.color.clone(),hc:this.gfx.hemi.color.clone(),exp:this.gfx.grade.uniforms.uExp.value};this.sunK=this.ambK=1;this.dirty=true}
+ snap(){const v=k=>U[k].value,c=k=>U[k].value.clone();this.base={sunC:c('uSunCol'),zen:c('uZen'),hor:c('uHor'),glow:c('uGlow'),ct:c('uCloudT'),cs:c('uCloudS'),hs:c('uHemiS'),hg:c('uHemiG'),fog:v('uFogD'),csh:v('uCShadow'),cov:U.uCov.value,sun:this.gfx.sun.color.clone(),hc:this.gfx.hemi.color.clone(),exp:this.gfx.grade.uniforms.uExp.value};this.sunK=this.ambK=1;this.dirty=true}
  // kind: a WX key or 'live'; push lets the wind model use the gusts
  start(kind='clear',world=null,push=false,wind=null){this.pushing=push;this.world=world;if(wind){const l=Math.hypot(wind[0],wind[1])||1;this.gust.dx=wind[0]/l;this.gust.dz=wind[1]/l}if(kind===this.kind&&push===this.lastPush&&this.lastW===world)return this.hook();this.kind=kind;this.lastPush=push;this.lastW=world;this.ri=0;this.rt=0;this.k=kind==='live'?ROLL[0][0]:kind;Object.assign(this.s,this.goal());this.nextB=4+Math.random()*5;this.pending.length=0;this.fl=0;this.bolt.m.visible=false;this.lens=this.snow?0:this.s.rain*.85;this.hook()}
  change(kind){this.kind=kind;this.ri=0;this.rt=0;this.k=kind==='live'?ROLL[0][0]:kind}
@@ -85,7 +85,7 @@ export class Weather{
    this.sunK=lerp(1,.1+.12*dk+nt*.3,o);U.uSunCol.value.copy(b.sunC).multiplyScalar(this.sunK);this.gfx.sun.color.copy(b.sun).lerp(grey(b.sun,1),o*.8);
    this.ambK=lerp(1,.62+.62*dk,o)*(1+f*2.4);U.uHemiS.value.copy(b.hs).lerp(grey(b.hs,1),o*.6).multiplyScalar(this.ambK);U.uHemiG.value.copy(b.hg).multiplyScalar(this.ambK);this.gfx.hemi.color.copy(b.hc).lerp(grey(b.hc,1),o*.6);
    if(f>0){const q=C('#aab8ff',f*.55);U.uHor.value.add(q);U.uZen.value.add(q.multiplyScalar(.6));U.uCloudT.value.add(C('#c4ccff',f*.8));U.uCloudS.value.add(C('#9aa8ee',f*.5))}
-   U.uFogD.value=b.fog*s.fog;U.uCShadow.value=b.csh*(1-.85*o);this.gfx.sky3.u.uCov.value=lerp(b.cov,.37,o);U.uOver.value=clamp(o*1.05-.08)}
+   U.uFogD.value=b.fog*s.fog;U.uSwell.value=(this.world?.swell||.8)*(1+1.25*s.chop);U.uCShadow.value=b.csh*(1-.85*o);U.uCov.value=lerp(b.cov,.37,o);U.uOver.value=clamp(o*1.05-.08)}
   U.uMist.value.set(s.mist,lerp(26,48,clamp(s.mist)),this.t*.05*(1+s.wind*.2),0);U.uWet.value=snow?0:s.wet;U.uRain.value=snow?0:s.rain;U.uChop.value=s.chop;U.uBow.value=snow?0:s.bow;
   if(cam){const q={lowest:.15,low:.24,medium:.45,high:.8,ultra:1}[this.gfx.q];const gx=g.dx*windy,gz=g.dz*windy;this.fall.step(dt,cam,s.rain,snow,gx*(snow?1:.8),gz*(snow?1:.8),q*(snow?.9:1));this.banks.m.geometry.instanceCount=this.gfx.lo?16:46;this.banks.step(dt,cam,s.mist*.9+(snow&&s.rain>.6?.3:0),gx,gz)}
   // water on the lens: from rain, or thrown up by a splash

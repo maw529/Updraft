@@ -94,6 +94,8 @@ button.ph{display:block;width:100%}.ph.sel,.stamp.sel{box-shadow:0 0 0 3px var(-
 .chip.lk0{opacity:.72;text-align:left;border:1.5px dashed var(--line)}.chip small{display:block;font-size:.78em;font-weight:560}.isl{font-weight:800;margin:1em 0 .5em;font-size:1.02em}
 .cv{position:absolute;left:4vw;right:4vw;bottom:5vh;display:flex;align-items:center;justify-content:space-between;gap:2em}.cv p{background:var(--paper);border-radius:10px;padding:.8em 1.2em;font-weight:550;margin:0}.cv p b{display:block;font-size:1.2em}
 
+.opt .own{color:var(--coral)}.gx .opt{grid-template-columns:1.25fr 1fr}.gx .sec{margin:1.1em 0 .3em}.gxl{font-variant-numeric:tabular-nums}
+
 /* touch */
 html{overscroll-behavior:none;-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent;touch-action:manipulation}canvas{touch-action:none}.body,.home,.pause,.brief,.res,.phm{overscroll-behavior:contain}
 .tsafe{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}

@@ -4,8 +4,8 @@ import {ss} from './util.js';
 export const GUST_L=340,GUST_V=17; // metres between fronts, metres a second they travel
 export const GUST_GLSL=`
 uniform vec4 uGust;
-float gustAt(vec2 p){if(uGust.w<.002)return 0.;float c=dot(p,vec2(-uGust.y,uGust.x)),s=dot(p,uGust.xy)/${GUST_L}.-uGust.z+.16*sin(c*.0061)+.07*sin(c*.017+1.3);
- float f=fract(s),m=smoothstep(.12,.66,.5+.5*sin(floor(s)*2.4+c*.0043));return (1.-smoothstep(.93,1.,f))*smoothstep(.25,.9,f)*m*uGust.w;}
+float gustAt(vec2 p){float o=0.;if(uGust.w>=.002){float c=dot(p,vec2(-uGust.y,uGust.x)),s=dot(p,uGust.xy)/${GUST_L}.-uGust.z+.16*sin(c*.0061)+.07*sin(c*.017+1.3);
+ float f=fract(s),m=smoothstep(.12,.66,.5+.5*sin(floor(s)*2.4+c*.0043));o=(1.-smoothstep(.93,1.,f))*smoothstep(.25,.9,f)*m*uGust.w;}return o;}
 `;
 // g: {dx,dz,ph,amp}
 export function gustAt(g,x,z){if(!g||g.amp<.002)return 0;const c=-g.dz*x+g.dx*z,s=(x*g.dx+z*g.dz)/GUST_L-g.ph+.16*Math.sin(c*.0061)+.07*Math.sin(c*.017+1.3),n=Math.floor(s),f=s-n;
