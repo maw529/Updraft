@@ -1,10 +1,15 @@
 // Terrain surface shader: photographed layers tinted by each island's colour map, triplanar cliffs, baked and tree shadows.
 import {GUST_GLSL} from './gust.js';
+import {DRIFT_GLSL} from './wild.js';
 export const GROUND={vpars:'varying vec3 vWp;attribute vec3 aM;uniform vec3 uTL;',
 // each vertex slides onto the next coarser grid before that grid takes over, so shapes never jump
 vert:'{float D=distance(cameraPosition,position);vec3 k=smoothstep(uTL*.72,uTL,vec3(D));transformed.y+=aM.x*k.x+aM.y*k.y+aM.z*k.z;}vWp=transformed;',
 fpars:`varying vec3 vWp;precision highp sampler2DArray;uniform sampler2DArray uAlb,uNor;uniform vec3 uMean[16];uniform sampler2D uDetail,uNM,uCol,uTS,uRel;uniform vec4 uRockC;float gCav=.5;uniform float uHalf,uSnow,uCShadow,uWet;`+GUST_GLSL+`uniform vec3 uRock;uniform vec2 uRockL;uniform vec4 uHoles[4],uShR;
-uniform sampler2D uFoamT;float gCau=0.;float gBake=1.,gRock=0.,gNear=0.,gRough=.95,gSnowW=0.;vec3 gN,gP=vec3(0.);vec2 gX,gY;
+#ifndef MINQ
+uniform sampler2D uCan,uSea;`+DRIFT_GLSL+`
+float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+#endif
+uniform sampler2D uFoamT;float gCau=0.,gWetB=0.;float gBake=1.,gRock=0.,gNear=0.,gRough=.95,gSnowW=0.;vec3 gN,gP=vec3(0.);vec2 gX,gY;
 vec3 lay(float l,vec2 uv,vec2 dx,vec2 dy){vec3 c=textureGrad(uAlb,vec3(uv,l),dx,dy).rgb,m=uMean[int(l)];const vec3 L=vec3(.25,.65,.1);return mix(vec3(dot(c,L)/dot(m,L)),min(c/m,vec3(3.)),.22);}
 // one ground layer: close detail up close, larger tiles further out so repetition never lines up
 #ifdef MINQ
@@ -54,6 +59,17 @@ frag:`
 #ifndef MINQ
  {float sc=smoothstep(.1,.2,ks+(d1.g-.5)*.1)*wG*(1.-smoothstep(.0,.35,run))*.85;if(sc>.01){vec2 n2=vec2(0.);float h2=0.;vec3 so=flat2(2.,.27,far,1.,n2,h2);vec3 sl=mix(vec3(dot(base,vec3(.3,.6,.1)))*vec3(1.25,1.02,.74),uRock*uRock*1.15,.45);sc*=smoothstep(.25,.6,sc+h2*.35);base=mix(base,sl*so,sc);nd=mix(nd,n2,sc);wG*=1.-sc;}}
 #endif
+#ifndef MINQ
+ if(wG>.02||wD+wS>.3&&vWp.y<4.){vec4 cn=texture2D(uCan,tuv);
+  // what the trees have dropped: single leaves close by, their colour further off
+  float lit=wG*smoothstep(.18,.7,cn.a+(d1.r-.5)*.55+(d2.g-.5)*.3)*.82;if(lit>.01){vec3 lc=cn.rgb*cn.rgb,mul=lc*(.34+.3*d1.g);float nr=1.-smoothstep(9.,34.,dist);
+   if(nr>.01){vec3 near=lc*(.20+.14*d1.r);for(int i=0;i<2;i++){vec2 q=vWp.xz*(i==0?4.6:7.1)+float(i)*3.7,id=floor(q);float a=h1(id)*6.283,b=h1(id+7.1);vec2 f=fract(q)-.5-(vec2(b,h1(id+3.3))-.5)*.45;f=mat2(cos(a),sin(a),-sin(a),cos(a))*f;float e=1.-smoothstep(.8,1.,length(f*vec2(2.7,4.9-2.*abs(f.x))));near=mix(near,lc*mix(vec3(.5,.42,.34),vec3(1.2,1.25,1.05),fract(b*9.7))*(.72+.5*smoothstep(.0,.12,abs(f.y))),e*step(.16,fract(b*5.3)));}mul=mix(mul,near,nr);}
+   base=mix(base,mul,lit*mix(.62,.86,nr));nd*=1.-.4*lit;}
+  // meadows in flower, seen from further away than the plants are drawn
+  float fl=drift(vWp.xz)*wG*(1.-smoothstep(.1,.5,cn.a))*smoothstep(.72,.84,gM.y)*smoothstep(30.,110.,dist)*(1.-smoothstep(1500.,3200.,dist));if(fl>.01)base=mix(base,bloomCol(bloomKind(vWp.xz))*.62,fl*smoothstep(.36,.66,d1.g*.55+d1.r*.45)*.55);
+  // dark wet mud and washed pebbles along quiet water
+  if(vWp.y<4.5&&vWp.y>-.6){vec4 se=texture2D(uSea,tuv);float bk=smoothstep(-15.,-1.5,se.r+(d2.r-.5)*9.)*(1.-smoothstep(.2,.7,se.b))*(1.-uSnow)*(1.-.75*wS)*(1.-wA);if(bk>.01){float pb=smoothstep(.62,.74,d1.b+(hh-.5)*.3);base=mix(base,mix(vec3(.105,.078,.05)*(.7+.6*d1.r),vec3(.24,.23,.21)*(.6+.8*d1.g),pb*.6),bk*.82);gWetB=bk*(1.-.5*pb);wG*=1.-bk;}}}
+#endif
  gRock=smoothstep(.2,.36,ks+(hh-.5)*.12*(1.-far))*step(.6,vWp.y+d1.r);gRough=mix(.96,.62,wN);
  if(gRock>.002){vec3 bw=pow(abs(gN),vec3(6.));bw/=bw.x+bw.y+bw.z;
 #ifdef LOWQ
@@ -86,7 +102,7 @@ vec3 r=vec3(0.);vec3 q=vec3(0.);float hq=0.;
   // moss and snow settle on ledges
   float ledge=smoothstep(.62,.86,gN.y+pn.y*.35+(hr-.5)*.4);if(uSnow>.5){rock=mix(rock,vec3(.8,.86,.93),ledge*.9);gSnowW=max(gSnowW*(1.-gRock),ledge*gRock);}
   float k=smoothstep(.0,1.,gRock+(hr-.5)*.5*gRock*(1.-gRock)*4.);base=mix(base,rock,k);gP=mix(gP,pn*1.25,k);gRough=mix(gRough,.86,k);gRock=k;}
- diffuseColor.rgb=base*(1.-.13*uSnow*gSnowW);float wet=(1.-smoothstep(.15,1.9,vWp.y+(d2.r-.5)*1.4))*step(-.5,vWp.y);diffuseColor.rgb*=1.-.5*wet;gRough=mix(gRough,.32,wet*.8);
+ diffuseColor.rgb=base*(1.-.13*uSnow*gSnowW);float wet=(1.-smoothstep(.15,1.9,vWp.y+(d2.r-.5)*1.4))*step(-.5,vWp.y);diffuseColor.rgb*=1.-.5*wet;gRough=mix(gRough,.32,max(wet*.8,gWetB*.8));
  float gs=gustAt(vWp.xz)*wG*(1.-gRock);diffuseColor.rgb=mix(diffuseColor.rgb*(1.+gs*.8*(.7+d2.r*.6)),vec3(dot(diffuseColor.rgb,vec3(.4,.55,.05)))*vec3(1.5,1.55,1.2),gs*.32);
  if(vWp.y<0.){float dp=-vWp.y;diffuseColor.rgb*=exp(-dp*vec3(.30,.055,.04));
 #ifndef MINQ

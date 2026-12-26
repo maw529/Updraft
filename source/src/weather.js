@@ -85,9 +85,9 @@ export class Weather{
    this.sunK=lerp(1,.1+.12*dk+nt*.3,o);U.uSunCol.value.copy(b.sunC).multiplyScalar(this.sunK);this.gfx.sun.color.copy(b.sun).lerp(grey(b.sun,1),o*.8);
    this.ambK=lerp(1,.62+.62*dk,o)*(1+f*2.4);U.uHemiS.value.copy(b.hs).lerp(grey(b.hs,1),o*.6).multiplyScalar(this.ambK);U.uHemiG.value.copy(b.hg).multiplyScalar(this.ambK);this.gfx.hemi.color.copy(b.hc).lerp(grey(b.hc,1),o*.6);
    if(f>0){const q=C('#aab8ff',f*.55);U.uHor.value.add(q);U.uZen.value.add(q.multiplyScalar(.6));U.uCloudT.value.add(C('#c4ccff',f*.8));U.uCloudS.value.add(C('#9aa8ee',f*.5))}
-   U.uFogD.value=b.fog*s.fog;U.uSwell.value=(this.world?.swell||.8)*(1+1.25*s.chop);U.uCShadow.value=b.csh*(1-.85*o);U.uCov.value=lerp(b.cov,.37,o);U.uOver.value=clamp(o*1.05-.08)}
+   if(this.gfx.up0)U.uUp.value.copy(this.gfx.up0).multiplyScalar(1-o);U.uFogD.value=b.fog*s.fog;U.uSwell.value=(this.world?.swell||.8)*(1+1.25*s.chop);U.uCShadow.value=b.csh*(1-.85*o);U.uCov.value=lerp(b.cov,.37,o);U.uOver.value=clamp(o*1.05-.08)}
   U.uMist.value.set(s.mist,lerp(26,48,clamp(s.mist)),this.t*.05*(1+s.wind*.2),0);U.uWet.value=snow?0:s.wet;U.uRain.value=snow?0:s.rain;U.uChop.value=s.chop;U.uBow.value=snow?0:s.bow;
-  if(cam){const q={lowest:.15,low:.24,medium:.45,high:.8,ultra:1}[this.gfx.q];const gx=g.dx*windy,gz=g.dz*windy;this.fall.step(dt,cam,s.rain,snow,gx*(snow?1:.8),gz*(snow?1:.8),q*(snow?.9:1));this.banks.m.geometry.instanceCount=this.gfx.lo?16:46;this.banks.step(dt,cam,s.mist*.9+(snow&&s.rain>.6?.3:0),gx,gz)}
+  if(cam){const q={lowest:.15,low:.24,medium:.45,high:.8,ultra:1,ultraplus:1}[this.gfx.q];const gx=g.dx*windy,gz=g.dz*windy;this.fall.step(dt,cam,s.rain,snow,gx*(snow?1:.8),gz*(snow?1:.8),q*(snow?.9:1));this.banks.m.geometry.instanceCount=this.gfx.lo?16:46;this.banks.step(dt,cam,s.mist*.9+(snow&&s.rain>.6?.3:0),gx,gz)}
   // water on the lens: from rain, or thrown up by a splash
   const wetLens=snow?s.rain*.12:s.rain*.85;this.lens=Math.max(damp(this.lens,wetLens,.55,dt),0);const gu=this.gfx.grade.uniforms;gu.uDrop.value=U.uInCave.value>.5?0:clamp(this.lens);gu.uDropT.value+=dt;gu.uSat.value=lerp(1.04,.9,s.ov*.6);
   if(this.lens<.004)gu.uDrop.value=0;

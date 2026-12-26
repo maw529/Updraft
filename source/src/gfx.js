@@ -6,7 +6,7 @@ import {GROUND} from './ground.js';
 import {loadHuman} from './human.js';
 import {loadImages,buildArrays,leafAtlas,grassAtlas} from './tex.js';
 import {setAtlas} from './flora.js';
-import {Sky3} from './clouds.js';
+import {Sky3,Wisps} from './clouds.js';
 import {GUST_GLSL} from './gust.js';
 import {bakeRelief} from './relief.js';
 import {SEA_GLSL,seaGeometry,shadowHeights} from './sea.js';
@@ -17,6 +17,7 @@ import {Pass,FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js';
 import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {recipe,view} from './tweaks.js';
+import {Mirror} from './mirror.js';
 const C=h=>new THREE.Color(h);
 
 // ------------------------------------------------------------------ time of day
@@ -32,7 +33,7 @@ export const U={ // shared uniforms
  uTime:{value:0},uDetN:{value:null},uAmb:{value:.6},uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:C('#fff')},uZen:{value:C('#fff')},uHor:{value:C('#fff')},uGlow:{value:C('#fff')},
  uFogD:{value:.0002},uNight:{value:0},uDetail:{value:null},uWaterN:{value:null},uNM:{value:null},uCol:{value:null},uHalf:{value:2048},uAurora:{value:0},uHoles:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,-9999,0,0))},
  uCloudT:{value:C('#fff')},uCloudS:{value:C('#fff')},uWind:{value:new THREE.Vector2(1,0)},uSnow:{value:0},uRock:{value:C('#777')},uCShadow:{value:.35},uAlb:{value:null},uNor:{value:null},uMean:{value:[...Array(16)].map(()=>new THREE.Vector3(.5,.5,.5))},uTS:{value:null},uRel:{value:null},uTL:{value:new THREE.Vector3(1e9,1e9,1e9)},uRockC:{value:new THREE.Vector4(0,0,0,0)},uHt:{value:null},uRefl:{value:1},uShR:{value:new THREE.Vector4(0,0,0,70)},uRockL:{value:new THREE.Vector2(5,4)},uLod:{value:new THREE.Vector2(70,240)},uHemiS:{value:C('#fff')},uHemiG:{value:C('#888')},uInCave:{value:0},
- uGust:{value:new THREE.Vector4(1,0,0,0)},uMist:{value:new THREE.Vector4(0,30,0,0)},uOver:{value:0},uWet:{value:0},uRain:{value:0},uChop:{value:0},uBow:{value:0},uFlut:{value:new THREE.Vector4(0,.02,0,0)},uCov:{value:.5},uLow:{value:0},uClT:{value:null},uSea:{value:null},uSeaO:{value:null},uFoamT:{value:null},uCalm:{value:new THREE.Vector3(0,0,0)},uSwell:{value:.8},uSh:{value:null},uSnowB:{value:0},
+ uGust:{value:new THREE.Vector4(1,0,0,0)},uMist:{value:new THREE.Vector4(0,30,0,0)},uOver:{value:0},uWet:{value:0},uRain:{value:0},uChop:{value:0},uBow:{value:0},uFlut:{value:new THREE.Vector4(0,.02,0,0)},uCov:{value:.5},uLow:{value:0},uClT:{value:null},uSea:{value:null},uSeaO:{value:null},uFoamT:{value:null},uCan:{value:null},uUp:{value:C('#000')},uMir:{value:null},uMirM:{value:new THREE.Matrix4()},uMirK:{value:0},uCalm:{value:new THREE.Vector3(0,0,0)},uSwell:{value:.8},uSh:{value:null},uSnowB:{value:0},
 };
 // Shader functions here keep to one return each: Direct3D (Windows) warns about early ones
 export const SKY_GLSL=`
@@ -209,7 +210,7 @@ export function makeWater(lake){
    w.y=mix(w.y,0.,smoothstep(1800.,2600.,r));}}
   #endif
   vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform sampler2D uNM,uWaterN,uDetail,uCol,uHt,uSeaO,uFoamT,uSh;uniform float uHalf,uLake,uAmb,uRefl,uRain,uChop,uCShadow;uniform vec3 uDeep,uShal,uHemiS,uCloudT,uCloudS;`+SKY_GLSL+GUST_GLSL+SEA_GLSL+`
+  fragmentShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform sampler2D uNM,uWaterN,uDetail,uCol,uHt,uSeaO,uFoamT,uSh,uMir;uniform mat4 uMirM;uniform float uMirK;uniform float uHalf,uLake,uAmb,uRefl,uRain,uChop,uCShadow;uniform vec3 uDeep,uShal,uHemiS,uCloudT,uCloudS;`+SKY_GLSL+GUST_GLSL+SEA_GLSL+`
   // rings where raindrops land
   vec2 drip(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453),t=fract(uTime*1.25+h*7.),q=floor(uTime*1.25+h*7.);vec2 o=(fract(vec2(h*37.+q*.37,h*91.+q*.61))-.5)*.5,d=f-o;float l=length(d)+1e-4,w=l-t*.42;return d/l*sin(w*42.)*(1.-smoothstep(.02,.075,abs(w)))*(1.-t);}
 
@@ -238,7 +239,8 @@ export function makeWater(lake){
   float cl=cloudSun(vW),hill=in1?smoothstep(-5.,12.,vW.y-texture2D(uSh,tuv).r):1.,sh=(1.-uCShadow*(1.-cl))*mix(.25,1.,hill);
   vec3 R=reflect(-V,N);R.y=abs(R.y);R=normalize(vec3(R.x,R.y+lost*2.2,R.z));vec3 refl=skyBase(R);
   if(uRefl>.5&&R.y>.03){float q=cloudAt(vW.xz+R.xz/R.y*700.);refl=mix(refl,mix(uCloudS,uCloudT,.45)*.92,q*.62*smoothstep(.03,.2,R.y));}
-  if(uLake<.5&&F>.05&&uRefl>.5){vec3 R2=normalize(vec3(R.x,max(R.y,.012),R.z));vec4 ld=land(vW,R2);refl=mix(refl,ld.rgb,ld.a);}
+  if(uLake<.5&&uMirK>.5){vec4 q=uMirM*vec4(vW.x,0.,vW.z,1.);vec2 mv=q.xy/q.w+vec2(N.x*viewMatrix[0][0]+N.z*viewMatrix[2][0],abs(N.x*viewMatrix[0][2]+N.z*viewMatrix[2][2])*.9)*vec2(.55,.55)*(.25+.75*smoothstep(0.,60.,dist))*exp(-dist*.0006);vec4 mr=texture2D(uMir,clamp(mv,.002,.998));mr.a=clamp(mr.a,0.,1.)*(1.-smoothstep(.94,1.,max(abs(mv.x*2.-1.),abs(mv.y*2.-1.))));refl=mix(refl,mr.rgb,mr.a);}
+  else if(uLake<.5&&F>.05&&uRefl>.5){vec3 R2=normalize(vec3(R.x,max(R.y,.012),R.z));vec4 ld=land(vW,R2);refl=mix(refl,ld.rgb,ld.a);}
   float sunl=max(uSun.y,.08)*.55+.3;vec3 lc=(uSunCol*sunl*.36*sh+uHor*.22);
   float path=depth*(.45+.55/max(V.y,.22));vec3 body=mix(uShal,uDeep,1.-exp(-depth*.115));body+=uShal*.14*max(0.,n.x+n.y)*exp(-depth*.03);body*=lc*mix(1.15,1.,uNight);body*=1.-.34*gs;
   // light coming through the thin tops of the waves
@@ -271,10 +273,12 @@ export function lakeMesh(r,deep='#0e5a78',shal='#39b6b4',d=6){const w=makeWater(
 export function makeSky(){
  const m=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:true,depthFunc:THREE.LessEqualDepth,uniforms:{...U,uDisc:{value:1}},
   vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*1000.,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`#include <common>\nvarying vec3 vD;uniform sampler2D uDetail;uniform float uAurora,uDisc,uOver,uBow;uniform vec3 uCloudT,uCloudS;`+SKY_GLSL+`
+  fragmentShader:`#include <common>\nvarying vec3 vD;uniform sampler2D uDetail;uniform float uAurora,uDisc,uOver,uBow;uniform vec3 uCloudT,uCloudS,uUp;`+SKY_GLSL+`
   float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
   void main(){vec3 d=normalize(vD);vec3 c=skyBase(d);float s=max(dot(d,uSun),0.);
-  if(d.y>.02){vec2 q=d.xz/(d.y+.12);float a=texture2D(uDetail,q*.045+uTime*.0006).r*.6+texture2D(uDetail,q*vec2(.13,.19)+uTime*.0012).g*.4;float ci=smoothstep(.5,.78,a)*smoothstep(.02,.3,d.y)*.5;c=mix(c,mix(uCloudT,uCloudS,.25)*(.75+.5*pow(s,6.)),ci*(1.-uNight*.6));}
+  if(d.y>.02){vec2 q=d.xz/(d.y+.12);float a=texture2D(uDetail,q*.045+uTime*.0006).r*.6+texture2D(uDetail,q*vec2(.13,.19)+uTime*.0012).g*.4;float ci=smoothstep(.5,.78,a)*smoothstep(.02,.3,d.y)*.5;c=mix(c,mix(uCloudT,uCloudS,.25)*(.75+.5*pow(s,6.)),ci*(1.-uNight*.6));
+   // evening: ripples of high cloud burn from the horizon up
+   if(uUp.r>.01){float b=texture2D(uDetail,q*vec2(.09,.31)+uTime*.0007).b*.55+a*.6,rp=smoothstep(.42,.74,b)*smoothstep(.02,.16,d.y);c+=uUp*(rp*.6+ci*.6)*(.08+1.05*pow(.5+.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz)),3.))*(1.-smoothstep(.35,.95,d.y));}}
   if(uNight>.05){vec3 g=floor(d*190.);float r=h31(g);vec3 o=fract(d*190.)-.5;float st=step(.9935,r)*smoothstep(.42,.0,length(o))*(.6+.4*sin(uTime*2.+r*900.));c+=vec3(.9,.95,1.)*st*uNight*1.7*smoothstep(0.,.25,d.y);
    if(uAurora>.01&&d.y>.05){float az=atan(d.x,-d.z);vec2 q=vec2(az*2.2,0.);float w=texture2D(uDetail,vec2(az*.35+uTime*.004,.3+uTime*.003)).r;float band=exp(-pow((d.y-.24-w*.34)/.075,2.));float rays=texture2D(uDetail,vec2(az*2.6+w*.4,uTime*.01)).g;float up=smoothstep(-.02,.22,d.y-.24-w*.34);c+=mix(vec3(.1,1.,.55),vec3(.55,.2,1.),clamp(up*1.6,0.,1.))*(band+smoothstep(.2,.0,abs(up-.4))*.25)*(.25+1.4*rays*rays)*uAurora*uNight*smoothstep(1.9,.8,abs(az))*.85;}}
   float disc=smoothstep(.99955,.99972,s);c+=uSunCol*disc*mix(9.,2.2,uNight)*uDisc*(1.-uOver);
@@ -287,11 +291,13 @@ export function makeSky(){
 export class Clouds{
  constructor(def,seed,cover=1,base=620){const r=rng(seed);const ps=[];const n=Math.round(46*cover);const span=def.size*.78;
   for(let i=0;i<n;i++){const cx=(r()-.5)*2*span,cz=(r()-.5)*2*span,cy=base+r()*260,sc=60+r()*120,k=9+(r()*8|0);for(let j=0;j<k;j++){const a=r()*TAU,q=Math.sqrt(r());const x=Math.cos(a)*q*sc*1.7,z=Math.sin(a)*q*sc*1.05,y=(1-q)*sc*.62*r()+r()*8;ps.push([cx+x,cy+y,cz+z,sc*(.62+.55*r())*(1.15-q*.5),r()*TAU,y/(sc*.5),r()])}}
+  // a few towers among them
+  {const r=rng(seed+91);for(let i=0;i<6;i++){const cx=(r()-.5)*2*span,cz=(r()-.5)*2*span,H=420+r()*380,W=130+r()*80;for(let j=0;j<24;j++){const t=Math.pow(r(),.8),a=r()*TAU,q=Math.sqrt(r())*W*(1.15-.55*t);ps.push([cx+Math.cos(a)*q,base-60+t*H,cz+Math.sin(a)*q*.8,W*(.62+.5*r())*(1.05-.35*t),r()*TAU,.2+t*1.1,r()])}}}
   this.ps=ps;this.span=span;const g=new THREE.InstancedBufferGeometry();const q=new THREE.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);
   this.a=new THREE.InstancedBufferAttribute(new Float32Array(ps.length*4),4);this.b=new THREE.InstancedBufferAttribute(new Float32Array(ps.length*3),3);g.setAttribute('aA',this.a);g.setAttribute('aB',this.b);g.instanceCount=ps.length;
   this.mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...U},vertexShader:`attribute vec4 aA;attribute vec3 aB;varying vec2 vU;varying vec3 vR,vB,vN;void main(){vB=aB;vU=uv;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);float c=cos(aB.x),s=sin(aB.x);vec2 p=mat2(c,s,-s,c)*position.xy;vec3 w=aA.xyz+(r*p.x+u*p.y*.82)*aA.w*2.;vN=r*p.x+u*p.y;vR=w-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-   fragmentShader:`#include <common>\nvarying vec2 vU;varying vec3 vR,vB,vN;uniform sampler2D uDetail;uniform vec3 uCloudT,uCloudS;`+SKY_GLSL+`void main(){vec2 p=vU*2.-1.;float r=length(p);float n=texture2D(uDetail,vU*.32+vB.z*3.7+uTime*.0012).r*.65+texture2D(uDetail,vU*.9+vB.z).g*.35;float a=smoothstep(1.,.25,r+(n-.5)*1.15)*.8;float dist=length(vR);a*=smoothstep(12.,90.,dist)*(1.-smoothstep(5200.,8200.,dist));if(a<.008)discard;
-   float l=clamp(.42+dot(vN*2.,uSun)*.5+vB.y*.32+(n-.5)*.7,0.,1.);float back=pow(max(dot(normalize(vR),uSun),0.),12.);vec3 c=mix(uCloudS,uCloudT*1.12,l)+uGlow*back*(1.-a)*.9;c=mix(c,uCloudT,.12);
+   fragmentShader:`#include <common>\nvarying vec2 vU;varying vec3 vR,vB,vN;uniform sampler2D uDetail;uniform vec3 uCloudT,uCloudS,uUp;`+SKY_GLSL+`void main(){vec2 p=vU*2.-1.;float r=length(p);float n=texture2D(uDetail,vU*.32+vB.z*3.7+uTime*.0012).r*.65+texture2D(uDetail,vU*.9+vB.z).g*.35;float a=smoothstep(1.,.25,r+(n-.5)*1.15)*.8*smoothstep(1.,.82,r);float dist=length(vR);a*=smoothstep(12.,90.,dist)*(1.-smoothstep(5200.,8200.,dist));if(a<.008)discard;
+   float l=clamp(.42+dot(vN*2.,uSun)*.5+vB.y*.32+(n-.5)*.7,0.,1.);float back=pow(max(dot(normalize(vR),uSun),0.),12.);vec3 c=mix(uCloudS,uCloudT*1.12,l)+uGlow*back*(1.-a)*.9;c=mix(c,uCloudT,.12);c+=uUp*clamp(.62-vB.y*.5-vN.y*1.1,0.,1.)*(.35+.65*max(dot(normalize(vR),uSun),0.));
    float f=1.-exp(-pow(dist*uFogD*.72,1.5));c=mix(c,skyBase(normalize(vec3(vR.x,max(vR.y,0.),vR.z))),f);gl_FragColor=vec4(c,a);}`}));
   this.mesh.frustumCulled=false;this.mesh.renderOrder=5;this.t=0;this.fill(new THREE.Vector3())}
  fill(cam){const ps=this.ps;for(const p of ps){const dx=p[0]-cam.x,dy=p[1]-cam.y,dz=p[2]-cam.z;p.d=dx*dx+dy*dy+dz*dz}ps.sort((a,b)=>b.d-a.d);const A=this.a.array,B=this.b.array;for(let i=0;i<ps.length;i++){const p=ps[i];A[i*4]=p[0];A[i*4+1]=p[1];A[i*4+2]=p[2];A[i*4+3]=p[3];B[i*3]=p[4];B[i*3+1]=p[5];B[i*3+2]=p[6]}this.a.needsUpdate=this.b.needsUpdate=true}
@@ -356,9 +362,9 @@ export class Gfx{
   this.sky=makeSky();this.scene.add(this.sky);
   this.sun=new THREE.DirectionalLight('#fff',3);this.sun.castShadow=true;this.scene.add(this.sun,this.sun.target);this.hemi=new THREE.HemisphereLight('#fff','#888',.5);this.scene.add(this.hemi);
   this.pm=new THREE.PMREMGenerator(r);this.envS=new THREE.Scene();this.envSky=makeSky();this.envSky.material.uniforms.uDisc={value:0};this.envS.add(this.envSky);
-  this.water=makeWater();this.scene.add(this.water);this.seaG='high';this.sky3=new Sky3(this);this.scene.add(this.sky3.mesh);
+  this.water=makeWater();this.scene.add(this.water);this.seaG='high';this.sky3=new Sky3(this);this.wisps=new Wisps();this.scene.add(this.wisps.m);this.scene.add(this.sky3.mesh);
   this.scale=1;this.setQuality(quality);this.wx=new Weather(this);addEventListener('resize',()=>this.resize())}
- setQuality(q){this.q=q;const gx=this.gx(),Q=this.Q=recipe(q,gx);this.lo=q==='low'||q==='lowest';if(Q.ms>this.maxMs())Q.ms=this.maxMs();HUMAN.lod=Q.tex?2:1;U.uRefl.value=Q.sea==='low'||Q.sea==='lowest'?0:1;U.uLow.value=this.lo?1:0;if(this.seaG!==Q.sea){this.seaG=Q.sea;this.water.geometry.dispose();this.water.geometry=seaGeometry(Q.sea)}this.water.material.uniforms.uStep.value=this.water.geometry.userData.step;U.uLod.value.set(...Q.near);
+ setQuality(q){this.q=q;const gx=this.gx(),Q=this.Q=recipe(q,gx);this.lo=q==='low'||q==='lowest';if(Q.ms>this.maxMs())Q.ms=this.maxMs();Q.sh=Math.min(Q.sh,this.r.capabilities.maxTextureSize);this.sky3.steps(Q.steps);this.mirror?.dispose();this.mirror=Q.mir?new Mirror(this,Q.mir):null;HUMAN.lod=Q.tex?2:1;U.uRefl.value=Q.sea==='low'||Q.sea==='lowest'?0:1;U.uLow.value=this.lo?1:0;if(this.seaG!==Q.sea){this.seaG=Q.sea;this.water.geometry.dispose();this.water.geometry=seaGeometry(Q.sea)}this.water.material.uniforms.uStep.value=this.water.geometry.userData.step;U.uLod.value.set(...Q.near);
   this.sun.castShadow=!!Q.sh;this.sun.shadow.mapSize.set(Q.sh||1024,Q.sh||1024);if(this.sun.shadow.map){this.sun.shadow.map.dispose();this.sun.shadow.map=null}this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.6;
   if(this.comp){this.comp.renderTarget1.dispose();this.comp.renderTarget2.dispose();this.bloom?.dispose();this.bloom=null;this.grade?.material.dispose()}
   const rt=new THREE.WebGLRenderTarget(4,4,{type:this.r.extensions.has('EXT_color_buffer_float')||this.r.extensions.has('EXT_color_buffer_half_float')?THREE.HalfFloatType:THREE.UnsignedByteType,samples:Q.ms});if(Q.ao||Q.ray)rt.depthTexture=new THREE.DepthTexture(4,4,THREE.FloatType);this.comp=new EffectComposer(this.r,rt);this.rp=new RenderPass(this.scene,this.cam);this.comp.addPass(this.rp);this.lp?.dispose();this.lp=new LensPass(this);this.comp.addPass(this.lp);this.ao?.dispose();this.ao=Q.ao?new AOPass(this):null;if(this.ao)this.comp.addPass(this.ao);this.rays?.dispose();this.rays=Q.ray?new RayPass(this,...Q.ray):null;if(this.rays)this.comp.addPass(this.rays);
@@ -401,13 +407,13 @@ export class Gfx{
  // surface textures sized for the chosen quality
  async textures(){const t=this.Q.tex,S=[512,1024,1024][t],N=[256,512,1024][t];if(this.texS===S+'/'+N)return;await Promise.all([loadImages(),loadHuman()]);const a=buildArrays(S,N,[1,2,4][t]);U.uAlb.value?.dispose();U.uNor.value?.dispose();U.uAlb.value=a.alb;U.uNor.value=a.nor;U.uMean.value=a.mean;if(!this.texS){setAtlas(leafAtlas(512));this.grassT=grassAtlas(384)}this.texS=S+'/'+N}
  setTOD(name,hf){const t=this.tod=TOD[name];this.todName=name;const e=t.el*D2R,a=t.az*D2R;U.uSun.value.set(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e));
-  U.uSunCol.value.set(t.sun).multiplyScalar(t.si);U.uZen.value.set(t.zen);U.uHor.value.set(t.hor);U.uGlow.value.set(t.glow);U.uFogD.value=t.fog;U.uNight.value=t.night;U.uAmb.value=t.amb;U.uCloudT.value.set(t.cloud);U.uCloudS.value.set(t.cshade);U.uCShadow.value=name==='night'?.15:.6;U.uCov.value=name==='overcast'?.4:.53;
+  U.uSunCol.value.set(t.sun).multiplyScalar(t.si);U.uZen.value.set(t.zen);U.uHor.value.set(t.hor);U.uGlow.value.set(t.glow);U.uFogD.value=t.fog;U.uNight.value=t.night;U.uAmb.value=t.amb;U.uCloudT.value.set(t.cloud);U.uCloudS.value.set(t.cshade);U.uCShadow.value=name==='night'?.15:.6;U.uCov.value=name==='overcast'?.4:.53;{const k=1-ss(.09,.40,U.uSun.value.y);U.uUp.value.copy(U.uGlow.value).multiply(C('#ffc49a')).multiplyScalar(name==='overcast'||name==='night'?0:k*(name==='dusk'?.72:.34));this.up0=U.uUp.value.clone()}
   this.sun.color.set(t.sun);this.sun.intensity=t.si;this.hemi.color.set(t.hor).lerp(C(t.hz?'#5f86c8':t.zen),(t.hz||.45)*.7);this.hemi.groundColor.set(t.gnd);for(const q of[this.hemi.color,this.hemi.groundColor]){const l=q.r*.25+q.g*.6+q.b*.15;q.lerp(new THREE.Color(l,l,l),t.night>.9?.15:.42)}this.hemi.intensity=t.amb*1.7;U.uHemiS.value.copy(this.hemi.color).multiplyScalar(t.amb*.62);U.uHemiG.value.copy(this.hemi.groundColor).multiplyScalar(t.amb*.5);this.grade.uniforms.uExp.value=t.exp;
   if(hf){if(U.uNM.value)U.uNM.value.dispose();U.uNM.value=bakeMaps(hf,U.uSun.value);U.uSh.value=shadowHeights(hf,U.uSun.value,U.uSh.value);if(this.hfT!==hf){this.hfT=hf;U.uHt.value?.dispose();const n=GRID+1,a=new Uint16Array(n*n);for(let i=0;i<a.length;i++)a[i]=THREE.DataUtils.toHalfFloat(hf.H[i]);const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;U.uHt.value=t;this.rel?.dispose();this.rel=bakeRelief(this.r,t,hf,this.Q.tex?2048:1024);U.uRel.value=this.rel.texture}}
   if(this.env)this.env.dispose();this.env=this.pm.fromScene(this.envS,0,.1,100);this.scene.environment=this.env.texture;this.scene.environmentIntensity=.55;this.wx?.snap()}
- frame(dt,focus,shadowR=70){const c=this.cam;{const n=clamp(focus.distanceTo(c.position)*.08,.35,.9);if(Math.abs(n-c.near)>.04){c.near=n;c.updateProjectionMatrix()}}U.uTime.value+=dt;this.water.position.set(c.position.x,0,c.position.z);
+ frame(dt,focus,shadowR=70){shadowR*=this.Q.shr;const c=this.cam;{const n=clamp(focus.distanceTo(c.position)*.08,.35,.9);if(Math.abs(n-c.near)>.04){c.near=n;c.updateProjectionMatrix()}}U.uTime.value+=dt;this.water.position.set(c.position.x,0,c.position.z);
   const s=this.sun.shadow.camera;if(this.sr!==shadowR){this.sr=shadowR;s.left=s.bottom=-shadowR;s.right=s.top=shadowR;s.near=1;s.far=1200;s.updateProjectionMatrix()}
   U.uShR.value.set(focus.x,focus.y,focus.z,this.Q.sh?shadowR:.01);const tx=shadowR*2/this.sun.shadow.mapSize.x;const f=focus;const L=U.uSun.value;/* texel snap */const m=this._m||(this._m=new THREE.Matrix4());m.lookAt(L,new THREE.Vector3(),new THREE.Vector3(0,1,0));const inv=m.clone().transpose();const p=f.clone().applyMatrix4(inv);p.x=Math.round(p.x/tx)*tx;p.y=Math.round(p.y/tx)*tx;p.applyMatrix4(m);this.sun.target.position.copy(p);this.sun.position.copy(p).addScaledVector(L,600);
   const v=L.clone().multiplyScalar(5000).add(c.position).project(c);const vis=v.z<1&&Math.abs(v.x)<1.15&&Math.abs(v.y)<1.15&&!this.sunBlocked;this.sunV=lerp(this.sunV||0,vis?1:0,.12);this.grade.uniforms.uSunS.value.set(v.x*.5+.5,v.y*.5+.5,this.sunV*(1-U.uNight.value)*(1-U.uInCave.value)*(1-U.uOver.value));
-  this.rp.enabled=!this.lens;this.r.info.reset();{const z=this.r.getDrawingBufferSize(this._v2||(this._v2=new THREE.Vector2()));this.sky3.render(c,z.x,z.y)}this.comp.render(dt)}
+  this.rp.enabled=!this.lens;this.r.info.reset();{const z=this.r.getDrawingBufferSize(this._v2||(this._v2=new THREE.Vector2()));this.sky3.render(c,z.x,z.y)}this.mirror?.render(this.r);this.comp.render(dt)}
 }

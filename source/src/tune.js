@@ -2,7 +2,8 @@
 // remembers what worked, and stops if stepping down does not help (a screen or battery saver that caps the rate).
 // Whatever level is chosen, more than two seconds below 20 frames a second makes the picture less sharp at once (relieve);
 // it sharpens again, step by step, when there is room to spare.
-export const LEVELS=['lowest','low','medium','high','ultra'];
+export const LEVELS=['lowest','low','medium','high','ultra','ultraplus'];
+export const levelName=q=>q==='ultraplus'?'Ultra+':q[0].toUpperCase()+q.slice(1);
 export function gpuName(){try{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info'),n=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';g.getExtension('WEBGL_lose_context')?.loseContext();return n}catch{return ''}}
 export function guess(n,{cores=8,mem=8,touch=false}={}){
  if(/swiftshader|basic render|llvmpipe|softpipe/i.test(n))return 'lowest';
@@ -39,4 +40,4 @@ export class Meter{
  // now in milliseconds, once per frame drawn
  tick(now,g){const f=this.f;f.push(now);while(f.length>2&&now-f[0]>1000)f.shift();const on=!!this.o.fps,live=document.querySelector('.gxl');if(this.e.hidden===on)this.e.hidden=!on;if(!on&&!live||now-this.t<250||f.length<2)return;this.t=now;
   let w=0;for(let i=1;i<f.length;i++)w=Math.max(w,f[i]-f[i-1]);const fps=(f.length-1)*1000/(now-f[0]);this.fps=fps;this.e.className='fps'+(fps<20?' bad':fps<45?' mid':'');
-  const c=g.canvas;if(live)live.textContent=`${Math.round(fps)} frames a second at ${c.width} × ${c.height}`;if(!on)return;this.e.innerHTML=`<b>${Math.round(fps)}</b> fps<small>slowest ${Math.round(w)} ms · ${this.o.quality==='auto'?'Auto, ':''}${g.q}${Object.keys(this.o.gx||{}).length?' with your changes':''} · sharpness ${Math.round(g.scale*100)}% · ${c.width} × ${c.height}</small>`}}
+  const c=g.canvas;if(live)live.textContent=`${Math.round(fps)} frames a second at ${c.width} × ${c.height}`;if(!on)return;this.e.innerHTML=`<b>${Math.round(fps)}</b> fps<small>slowest ${Math.round(w)} ms · ${this.o.quality==='auto'?'Auto, ':''}${levelName(g.q)}${Object.keys(this.o.gx||{}).length?' with your changes':''} · sharpness ${Math.round(g.scale*100)}% · ${c.width} × ${c.height}</small>`}}
