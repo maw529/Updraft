@@ -46,7 +46,8 @@ export class Belt extends Base{
   this.yr=damp(this.yr,this.sx*(1.75+.12*(this.pilot.st?.[2]||3)),7,dt);this.h+=this.yr*dt;
   const tT=this.sy>0?this.sy*46*D2R:this.sy*34*D2R;this.tilt=damp(this.tilt,this.grounded?0:tT,4.2,dt);this.bank=damp(this.bank,this.sx*clamp(hyp(this.v.x,this.v.z)/18)*.42,4,dt);this.pitch=-this.tilt;
   const has=this.fuel>0||this.inf;let T=0;if(has){if(i.a)T=16.2;else if(i.b)T=9.4;if(i.a&&i.b)T=17.4}
-  const hov=has&&i.z;this.hover=damp(this.hover,hov?1:0,8,dt);
+  // either jet wins over the hover: it breaks it at once, and the hover comes back when the jet is let go
+  const jet=i.a||i.b,hov=has&&i.z&&!jet;this.hover=damp(this.hover,hov?1:0,jet?16:8,dt);
   this.thr=damp(this.thr,T,12,dt);const g0=7.6; // softened gravity for that floaty feel
   const th=this.thr/Math.pow(W,.75);const ux=Math.sin(this.h)*Math.sin(this.tilt),uz=-Math.cos(this.h)*Math.sin(this.tilt),uy=Math.cos(this.tilt);
   const side=Math.sin(this.bank)*.55;let ax=(ux+Math.cos(this.h)*side)*th*1.12,az=(uz+Math.sin(this.h)*side)*th*1.12,ay=uy*th-g0;

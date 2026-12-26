@@ -12,7 +12,8 @@ const TUN={mikazuki:'Through the glowing cave',ixkaan:'The whole sunken river'};
 export const GOALS=[4000,12000,25000],SHOW=[6000,18000,40000],MAXX=12;
 export const medal=(s,G=GOALS)=>G.filter(g=>s>=g).length;
 export class Tricks{
- constructor(w,v,o={}){this.w=w;this.v=v;this.ev=[];this.total=0;this.best=0;this.gates=(GATES[w.id]?.(w)||[]).map(g=>({...g,s:Math.sin(g.h*Math.PI/180),c:-Math.cos(g.h*Math.PI/180)}));this.n=0;this.reset();this.hold=o.hold||5}
+ constructor(w,v,o={}){this.w=w;this.v=v;this.ev=[];this.total=0;this.best=0;this.move(w);this.n=0;this.reset();this.hold=o.hold||5}
+ move(w){this.w=w;this.q=null;this.gates=(GATES[w.id]?.(w)||[]).map(g=>({...g,s:Math.sin(g.h*Math.PI/180),c:-Math.cos(g.h*Math.PI/180)}))}
  reset(){this.pts=0;this.x=0;this.n=0;this.left=0;this.seen={};this.rl=this.lp=0;this.lpU=this.lpD=0;this.inv=this.kn=this.low=this.skim=this.cany=0;this.rT=this.lT=0;this.tun=null;this.nm=null;this.cool=0}
  emit(t,d={}){this.ev.push({t,...d})}
  add(k,n,p,step=1){const s=this.seen[k]=(this.seen[k]||0)+1,q=Math.max(10,Math.round(p*[1,.7,.5,.35][Math.min(3,s-1)]/10)*10);this.pts+=q;this.x=Math.min(MAXX,this.x+step);this.n++;this.left=this.hold;this.last={n,p:q,t:0};this.emit('trick',{k,n,p:q,x:this.mult})}
@@ -38,7 +39,7 @@ export class Tricks{
   // a whisker away from something solid; counted once it is behind you
   this.cool-=dt;if(sp>slow){const h=inT?null:w.solids.hit(p.x,p.y,p.z,5.2);if(h){this.nm=Math.max(this.nm||0,h.d);this.nT=0}else if(this.nm!==null&&(this.nT=(this.nT||0)+dt)>.12){if(this.cool<0){this.add('near',this.nm>2.6?'Paint scraper':'Near miss',this.nm>2.6?300:180);this.cool=1.2}this.nm=null}}else this.nm=null;
   for(const g of this.gates){const A=(q.x-g.x)*g.s+(q.z-g.z)*g.c,B=(p.x-g.x)*g.s+(p.z-g.z)*g.c;if(A*B<=0&&A!==B&&Math.abs(A)<12){const t=A/(A-B),x=q.x+(p.x-q.x)*t-g.x,y=q.y+(p.y-q.y)*t-g.y,z=q.z+(p.z-q.z)*t-g.z,s=x*-g.c+z*g.s;if(Math.abs(s)<g.w&&y<g.t&&y>-g.b){this.nm=null;this.cool=1;this.add('g:'+g.n,up<-.3?g.n+', upside down':g.n,(g.big===2?900:g.big?500:350)*(up<-.3?2:1))}}}
-  if(TUN[w.id]){const T=w.tunInfo?.(p),n=w.def.tunnel.pts.length-1;if(T){const f=T.c[3]/n;if(!this.tun)this.tun={a:f};this.tun.b=f}else if(this.tun){if(Math.abs(this.tun.b-this.tun.a)>.82)this.add('tun',TUN[w.id],1200,2);this.tun=null}}
+  if(TUN[w.id]){const T=w.tunInfo?.(p),n=w.def.tunnel.pts.length-1;if(T){const f=T.c[3]/n;if(!this.tun)this.tun={a:f};this.tun.b=f}else if(this.tun){if(Math.abs(this.tun.b-this.tun.a)>.68)this.add('tun',TUN[w.id],1200,2);this.tun=null}}
   this.q={x:p.x,y:p.y,z:p.z};
   if(this.n){const keep=this.low>.2||this.skim>.2||this.inv>.2||this.cany>.3||this.tun||Math.abs(this.lp)>1;this.left-=dt*(keep?.25:1);if(this.left<=0)this.bank()}}
 }

@@ -4,23 +4,31 @@ import {B} from './build.js';
 import {propMat,propMatDS,sailMat} from './gfx.js';
 import {TAU} from './util.js';
 export {Pilot} from './body.js';export {PILOTS} from './look.js';export {beltModel,gyroModel,chuteModel,cannonModel} from './machines.js';
+// Arms are given by direction: u where the upper arm points, f where the forearm points, p which way the palm faces, h where
+// the fingers point; or `at`, the place of the wrist. x counts outwards from the body, y up, z back. A is for both arms.
+const HANG={u:[.13,-1,.03],f:[.06,-1,-.24],p:[-1,0,.28]},LAP={u:[.12,-.86,-.50],f:[-.16,-.42,-.90],p:[-.45,-.9,0]};
+export const cheerArms=k=>({u:[.95-.20*k,.08+.58*k,-.32+.14*k],f:[.10+.20*k,1,-.28+.17*k],p:[-.35,0,-1]});
+export const waveArm=s=>({u:[.80,-.10,-.42],f:[.24+.36*s,1,-.30],p:[-.06,.1,-1],h:[.24+.50*s,1,-.22]});
+export const browArm=k=>({at:[.150+.030*k,.585,-.235],pole:[1,-.75,-.25],p:[-.2,-.35,.9],h:[-1,.42,.10]});
 export const POSES={
- stand:{aL:[0,0,-.12],aR:[0,0,.12],aL2:[.15,0,0],aR2:[.15,0,0]},
- cheer:{aL:[0,0,-2.6],aR:[0,0,2.6],aL2:[.2,0,-.2],aR2:[.2,0,.2],lL:[0,0,-.12],lR:[0,0,.12],head:[.2,0,0]},
- wave:{aL:[0,0,-.2],aR:[0,0,2.4],aR2:[0,0,.5],head:[0,-.2,0]},
- sad:{head:[-.6,0,0],torso:[-.35,0,0],aL:[-.25,0,-.05],aR:[-.25,0,.05]},
- prone:{hips:[-1.35,0,0],aL:[1.12,0,-.34],aR:[1.12,0,.34],aL2:[.42,0,.1],aR2:[.42,0,-.1],head:[1.22,0,0],lL:[-.12,0,0],lR:[-.02,0,0],lL2:[-.1,0,0],lR2:[-.18,0,0]},
- hang:{hips:[0,0,0],aL:[1.5,0,-.35],aR:[1.5,0,.35],aL2:[.5,0,0],aR2:[.5,0,0],lL:[.35,0,-.05],lR:[.15,0,.05],lL2:[-.5,0,0],lR2:[-.3,0,0]},
- sit:{lL:[1.45,0,-.14],lR:[1.45,0,.14],lL2:[-1.25,0,0],lR2:[-1.25,0,0],aL:[.75,0,-.1],aR:[.75,0,.1],aL2:[.8,0,.2],aR2:[.8,0,-.2]},
- recline:{lL:[1.50,0,-.10],lR:[1.50,0,.10],lL2:[-.55,0,0],lR2:[-.55,0,0],aL:[.75,0,-.1],aR:[.75,0,.1],aL2:[.8,0,.2],aR2:[.8,0,-.2]},
- belt:{aL:[.45,0,-.35],aR:[.45,0,.35],aL2:[1.15,0,.1],aR2:[1.15,0,-.1],lL:[.12,0,-.08],lR:[-.05,0,.08],lL2:[-.35,0,0],lR2:[-.2,0,0]},
- spread:{hips:[-1.45,0,0],aL:[.25,0,-1.35],aR:[.25,0,1.35],aL2:[.9,0,0],aR2:[.9,0,0],head:[.85,0,0],lL:[-.25,0,-.35],lR:[-.25,0,.35],lL2:[-.85,0,0],lR2:[-.85,0,0]},
- bullet:{hips:[-1.45,0,0],aL:[-.1,0,-.06],aR:[-.1,0,.06],head:[.5,0,0]},
- tuck:{lL:[1.3,0,-.1],lR:[1.3,0,.1],lL2:[-1.7,0,0],lR2:[-1.7,0,0],aL:[.7,0,-.9],aR:[.7,0,.9],aL2:[.6,0,0],aR2:[.6,0,0]},
+ stand:{hips:[0,0,.025],torso:[-.015,0,-.045],head:[.02,0,.02],AL:HANG,AR:{u:[.15,-1,-.02],f:[.05,-1,-.30],p:[-1,0,.35]},lL:[.03,0,-.10],lR:[.10,0,.05],lL2:[-.02,0,0],lR2:[-.16,0,0]},
+ cheer:{torso:[.07,0,0],A:cheerArms(.6),lL:[.02,0,-.12],lR:[.02,0,.12],head:[.2,0,0],xL:.95,xR:.95,oL:0,oR:0},
+ wave:{hips:[0,0,-.02],torso:[0,0,.05],AL:HANG,AR:waveArm(.3),oR:1,oL:.1,lL:[.02,0,-.06],lR:[.06,0,.06],lR2:[-.10,0,0],head:[.05,-.2,-.05]},
+ sad:{head:[-.6,0,0],torso:[-.30,0,0],A:{u:[.10,-1,-.24],f:[-.03,-1,-.42],p:[-.75,0,.65]}},
+ prone:{hips:[-1.35,0,0],A:{u:[.45,-.42,-.80],f:[-.30,-.25,-.95],p:[0,-1,0]},head:[1.22,0,0],lL:[-.12,0,0],lR:[-.02,0,0],lL2:[-.1,0,0],lR2:[-.18,0,0]},
+ hang:{hips:[0,0,0],A:{u:[.42,-.45,-.80],f:[-.10,.20,-1],p:[-1,0,0]},lL:[.35,0,-.05],lR:[.15,0,.05],lL2:[-.5,0,0],lR2:[-.3,0,0]},
+ sit:{lL:[1.45,0,-.14],lR:[1.45,0,.14],lL2:[-1.25,0,0],lR2:[-1.25,0,0],A:LAP},
+ recline:{lL:[1.50,0,-.10],lR:[1.50,0,.10],lL2:[-.55,0,0],lR2:[-.55,0,0],A:LAP},
+ belt:{A:{u:[.34,-.90,-.26],f:[-.12,-.22,-1],p:[-1,0,0]},lL:[.12,0,-.08],lR:[-.05,0,.08],lL2:[-.35,0,0],lR2:[-.2,0,0]},
+ spread:{hips:[-1.45,0,0],A:{u:[.96,.10,.12],f:[.30,.92,-.26],p:[0,-.25,-1]},head:[.85,0,0],lL:[-.25,0,-.35],lR:[-.25,0,.35],lL2:[-.85,0,0],lR2:[-.85,0,0]},
+ bullet:{hips:[-1.45,0,0],A:{u:[.10,-1,.06],f:[.02,-1,-.04],p:[-1,0,0]},head:[.5,0,0]},
+ tuck:{lL:[1.3,0,-.1],lR:[1.3,0,.1],lL2:[-1.7,0,0],lR2:[-1.7,0,0],A:{u:[.42,-.42,-.80],f:[-.38,-.45,-.80],p:[-.7,-.2,.6]}},
  // hand to the brow after a landing that was closer than planned
- phew:{aR:[2.35,0,-.55],aR2:[1.55,0,-.35],aL:[.1,0,-.3],aL2:[.5,0,0],head:[-.12,0,.06],torso:[-.08,0,0]},
- stretch:{aL:[-.4,0,-1.1],aR:[-.4,0,1.1],lL:[-.1,0,-.06],lR:[.06,0,.06],head:[.1,0,0]},
+ phew:{AR:browArm(0),AL:HANG,oR:.55,head:[-.12,0,.06],torso:[-.08,0,0]},
+ stretch:{A:{u:[.95,-.10,.36],f:[.90,.10,.10],p:[0,-.3,-1]},lL:[-.1,0,-.06],lR:[.06,0,.06],head:[.1,0,0]},
 };
+// just the arms and hands of a pose, for somebody sitting down
+export const armsOf=n=>{const o={},p=POSES[n];for(const k of['A','AL','AR','oL','oR','xL','xR'])if(p[k]!==undefined)o[k]=p[k];return o};
 // ------------------------------------------------------------------ vehicles
 // c: three colours, p: how they are laid out across the sail, u: what earns it (checked in career.js)
 export const LIVERIES=[
@@ -38,6 +46,8 @@ export const LIVERIES=[
  {n:'Paper crane',c:['#fbf6ea','#d8432f','#d8432f'],p:'tips',u:{i:'mikazuki'}},
  {n:'Barnstormer',c:['#b8322c','#f4ead8','#22303a'],p:'rays',u:{i:'nation'}},
  {n:'Founder',c:['#14213d','#e2b13c','#fff8ea'],p:'chevron',u:{b:12}},
+ {n:'Coastguard',c:['#fffaf0','#ff6a1e','#1f4f7a'],p:'bands',u:{h:10}},
+ {n:'Wayfarer',c:['#f2e8d0','#8a2f22','#24606e'],p:'halves',u:{s:20}},
 ];
 // the colour of one sail panel: t along the wing, u from front to back, s the side
 const sailCol=(L,t,u,s)=>{const c=L.c;switch(L.p){case 'bands':return u<.34?c[0]:u<.67?c[1]:t<.12?c[2]:c[0];case 'check':return t<.1?c[2]:(Math.floor(t*10)+Math.floor(u*3))%2?c[0]:c[1];case 'rays':return t<.1?c[2]:Math.floor(t*10)%2?c[0]:c[1];case 'halves':return t<.08?c[2]:s>0?(u<.5?c[0]:c[1]):(u<.5?c[1]:c[0]);case 'chevron':return t>.9?c[2]:Math.floor(t*5)%2?c[1]:c[0];case 'tips':return t>.72||u>.84?c[1]:c[0]}return null};

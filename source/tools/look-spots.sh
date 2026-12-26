@@ -1,0 +1,7 @@
+# spots.sh out isle dist h names... : a clear look at each named spot
+O=$1;I=$2;D=$3;H=$4;shift 4
+A=("G.gfx.setQuality('${Q:-medium}');await G.loadWorld('$I','${TOD:-day}');G.mode='menu';G.ui.style.display='none';G.hud.clear();window.vw=(x,y,z,a,b,d,f=60)=>{const c=G.gfx.cam,V=c.position.constructor;G.frame=()=>{c.position.set(x,y,z);c.up.set(0,1,0);c.zoom=1;c.fov=f;c.updateProjectionMatrix();c.lookAt(a,b,d);c.updateMatrixWorld();for(let i=0;i<60;i++){G.w.update(1/20,c.position,null);G.fx.update(1/20)}G.fx.m.material.uniforms.uPx.value=G.gfx.r.domElement.height/(2*Math.tan(f*Math.PI/360));G.gfx.frame(.03,new V(a,b,d).lerp(c.position,.6),110)};G.frame();return G.gfx.r.info.render.triangles};
+window.sp=(q,D,H)=>{const w=G.w,[X,Z]=Array.isArray(q)?q:w.def.spots[q],top=(x,z)=>Math.max(0,w.hf.at(x,z)),y0=top(X,Z);let best=null;for(let i=0;i<16;i++){const a=i/16*6.283+.2,x=X+Math.sin(a)*D,z=Z+Math.cos(a)*D,y=Math.max(top(x,z)+H,y0+H*.5);let s=0;if(w.solids.hit(x,y,z,3))s+=50;for(let k=0;k<.8;k+=.05){const px=x+(X-x)*k,pz=z+(Z-z)*k,py=y+(y0+3-y)*k;if(top(px,pz)>py-.6)s+=4;if(w.solids.hit(px,py,pz,.5))s+=k<.5?3:1}s+=Math.max(0,y-y0-H)*.05-Math.cos(a-3.8)*.6;if(!best||s<best[0])best=[s,x,y,z]}return vw(best[1],best[2],best[3],X,y0+3,Z,58)}")
+for v in "$@"; do A+=("return sp(${v},$D,$H)"); done
+F=/tmp/dev/dist/Updraft.html S=${S:-800x450} timeout 110 node /tmp/air.mjs /tmp/$O "${A[@]}" | cut -c1-200
+python3 /tmp/grid.py /tmp/$O.jpg ${COLS:-3} 640 360 $(for i in $(seq 1 $(( $# ))); do echo /tmp/${O}_$i.jpg; done)

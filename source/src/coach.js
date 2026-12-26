@@ -1,17 +1,8 @@
 // One remark from the vehicle's instructor after each test, about whatever cost the most points.
-const WHO={glider:'Marlow',belt:'Juno',gyro:'Baxter',plane:'Odile',stunt:'Zelda',shell:'The gun crew',diver:'The jump crew',hopper:'The spring crew'};
-const SAY={
- glider:{obj:['Plan the whole line before the first turn. Height you waste early is height you miss later.','Use the thermals to buy height, then come back for what you missed.'],
-  Photos:['Fill the frame and keep the subject in the middle. Closer is nearly always better.'],Timing:['Fly the clock, not the view. Circle near the strip for the last half minute.'],Altitude:['Stay in the middle of the lift. If the climb slows, tighten the turn.'],
-  Time:['Point the nose down between turns. Speed is free when you have height.'],Accuracy:['Set up the landing further out, and let the target come to you.'],'Soft landing':['Flare later. Start it a few metres up and hold it until your feet touch.']},
- belt:{obj:['Hover first, then move. You are arriving too fast to correct.'],Time:['Lean harder and keep the strong jet on. You can brake with a hover at the end.'],Accuracy:['Stop above the middle of the pad, then drop straight down.'],'Soft landing':['Use the weak jet for the last ten metres. It lets you down gently.']},
- gyro:{obj:['Turn earlier than feels right. She takes a moment to come round.'],Targets:['Line up from further away and fire one at a time.'],Rustus:['Wait for his throw, break away, then turn back in while he winds up.'],Time:['Full throttle on the straights. There is no prize for spare fuel.'],Accuracy:['Get on the runway line early. A long, straight approach fixes most things.'],'Soft landing':['Throttle back, hold her level just above the runway and let her settle.']},
- plane:{obj:['Think two turns ahead. She likes long, lazy lines.'],Touchdowns:['Stay low between the buoys. You only need to kiss the water, not stop on it.'],'Fires out':['Fly level at the fire and let go when the ring turns yellow. Lower is more accurate.'],Photos:['Come down to their height, throttle back, and wait until they fill the frame.'],Time:['Keep the throttle open on the straights. Climbing costs more time than turning.'],Accuracy:['Land a little short and taxi the rest. The buoys are not going anywhere.'],'Soft landing':['Throttle right back, hold her level just above the water and let her settle.']},
- shell:{obj:['Watch where the last shot fell and change one thing at a time.']},
- diver:{Formations:['Match their fall before you move across. Flare to slow down, tuck to catch up.'],Accuracy:['Open a little earlier and steer all the way down.'],'Soft landing':['Pull the flare just before your feet touch.']},
- hopper:{Time:['Press as you land, every time. Perfect springs cover twice the ground.'],Accuracy:['Take one small hop before the pad instead of one big one.'],'Dry feet':['Go round the water. It costs you more than the detour.']}};
-export function coach(def,s,n=0){const who=WHO[def.v];if(!who||!s.lines.length)return null;const pick=a=>a[n%a.length];
- const b=s.lines.find(l=>l.k==='Bumps');if(b&&b.v<=-10)return {who,say:'You hit things. Give the scenery more room and the score looks after itself.'};
- if(s.total>=95)return {who,say:pick(['Nothing to add. Go and frame that one.','I could not have flown it better, and I have tried.','That is how it looks in the handbook.'])};
- let w=null;for(const l of s.lines)if(l.m&&(!w||l.m-l.v>w.m-w.v))w=l;if(!w||w.m-w.v<4)return {who,say:'Clean flying. Only small change left on the table.'};
- const T=SAY[def.v];return {who,say:(a=>def.c?pick(a):a[0])(T[w.k]||T.obj||T.Accuracy)}}
+import {COACH,COACH_ANY as ANY} from './script.js';
+const WHO={glider:'Marlow',belt:'Juno',gyro:'Baxter',plane:'Odile',stunt:'Lark',shell:'The gun crew',diver:'The jump crew',hopper:'The spring crew'};
+export function coach(def,s,n=0){const who=WHO[def.v];if(!who||!s.lines.length)return null;const pick=a=>a[n%a.length],of=t=>t[who]||t.any;
+ const b=s.lines.find(l=>l.k==='Bumps');if(b&&b.v<=-10)return {who,say:of(ANY.bumps)};
+ if(s.total>=95)return {who,say:pick(of(ANY.top))};
+ let w=null;for(const l of s.lines)if(l.m&&(!w||l.m-l.v>w.m-w.v))w=l;if(!w||w.m-w.v<4)return {who,say:of(ANY.near)};
+ const T=COACH[def.v];return {who,say:(a=>def.c?pick(a):a[0])(T[w.k]||T.obj||T.Accuracy)}}

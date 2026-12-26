@@ -1,0 +1,2 @@
+import {World} from '../src/world.js';import {STORY} from '../src/story.js';import {Leader} from '../src/leader.js';
+for(const d of STORY.filter(d=>d.lead)){const w=new World(d.isle);await w.build();const l=new Leader(w,{},d.lead);const hit=[];let last=-99;for(let s=0;s<l.len;s+=4){const p=l.at(s);const h=w.solids.hit(p[0],p[1],p[2],5);if(h&&s-last>30){hit.push(`${s|0}m(${p.map(q=>q|0)})`);last=s}}console.log(d.id,'len',l.len|0,'hits',hit.join(' '))}

@@ -10,7 +10,7 @@ export class Mirror{
   U.uMirM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
   // nothing below the surface may show: tilt the near plane onto the water
   this.pl.set(new V(0,1,0),.15).applyMatrix4(m.matrixWorldInverse);const n=this.pl.normal,k=this.c4.set(n.x,n.y,n.z,this.pl.constant),e=m.projectionMatrix.elements,q=this.q;q.x=(Math.sign(k.x)+e[8])/e[0];q.y=(Math.sign(k.y)+e[9])/e[5];q.z=-1;q.w=(1+e[10])/e[14];k.multiplyScalar(2/k.dot(q));e[2]=k.x;e[6]=k.y;e[10]=k.z+1;e[14]=k.w;m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
-  const S=g.scene,hide=[g.water,g.sky,g.sky3.mesh,g.wisps?.m,g.wx?.fall?.m,...(g.noMirror||[])].filter(o=>o?.visible);hide.forEach(o=>o.visible=false);
+  const S=g.scene,hide=[g.water,g.sky,g.night?.stars,g.night?.met,g.sky3.mesh,g.wisps?.m,g.wx?.fall?.m,...(g.noMirror||[])].filter(o=>o?.visible);hide.forEach(o=>o.visible=false);
   const old=R.getRenderTarget(),cc=R.getClearColor(new THREE.Color()),ca=R.getClearAlpha(),su=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.setClearColor(0,0);const L=U.uLod.value,l0=L.x,l1=L.y,fl=g.flora;L.set(...MIR_TREES);fl?.few(true);R.setRenderTarget(this.rt);R.clear();R.render(S,m);fl?.few(false);L.set(l0,l1);R.setRenderTarget(old);R.setClearColor(cc,ca);R.shadowMap.autoUpdate=su;hide.forEach(o=>o.visible=true);U.uMir.value=this.rt.texture;U.uMirK.value=1}
  dispose(){this.rt.dispose();U.uMirK.value=0;U.uMir.value=null}
 }

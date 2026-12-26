@@ -1,15 +1,18 @@
 // Terrain surface shader: photographed layers tinted by each island's colour map, triplanar cliffs, baked and tree shadows.
-import {GUST_GLSL} from './gust.js';
+import {GUST_GLSL,JET_GLSL} from './gust.js';
+import {POOL_GLSL} from './stormlight.js';
 import {DRIFT_GLSL} from './wild.js';
-export const GROUND={vpars:'varying vec3 vWp;attribute vec3 aM;uniform vec3 uTL;',
+import {CAVE_GLSL} from './cavecut.js';
+export const GROUND={vpars:'varying vec3 vWp;varying float vSk;attribute vec3 aM;uniform vec3 uTL;',
 // each vertex slides onto the next coarser grid before that grid takes over, so shapes never jump
-vert:'{float D=distance(cameraPosition,position);vec3 k=smoothstep(uTL*.72,uTL,vec3(D));transformed.y+=aM.x*k.x+aM.y*k.y+aM.z*k.z;}vWp=transformed;',
-fpars:`varying vec3 vWp;precision highp sampler2DArray;uniform sampler2DArray uAlb,uNor;uniform vec3 uMean[16];uniform sampler2D uDetail,uNM,uCol,uTS,uRel;uniform vec4 uRockC;float gCav=.5;uniform float uHalf,uSnow,uCShadow,uWet;`+GUST_GLSL+`uniform vec3 uRock;uniform vec2 uRockL;uniform vec4 uHoles[4],uShR;
+vert:'{float D=distance(cameraPosition,position);vec3 k=smoothstep(uTL*.72,uTL,vec3(D));transformed.y+=aM.x*k.x+aM.y*k.y+aM.z*k.z;}vWp=transformed;vSk=normal.x;',
+fpars:JET_GLSL+CAVE_GLSL+`varying vec3 vWp;varying float vSk;precision highp sampler2DArray;uniform sampler2DArray uAlb,uNor;uniform vec3 uMean[16];uniform sampler2D uDetail,uNM,uCol,uTS,uRel,uHt;uniform vec4 uRockC;float gCav=.5;uniform float uHalf,uSnow,uCShadow,uWet,uSoft,uOver,uRain;uniform vec3 uCloudT,uCloudS;float gPud=0.;`+GUST_GLSL+`uniform vec3 uRock;uniform vec2 uRockL;uniform vec4 uShR;
 #ifndef MINQ
 uniform sampler2D uCan,uSea;`+DRIFT_GLSL+`
 float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 #endif
-uniform sampler2D uFoamT;float gCau=0.,gWetB=0.;float gBake=1.,gRock=0.,gNear=0.,gRough=.95,gSnowW=0.;vec3 gN,gP=vec3(0.);vec2 gX,gY;
+uniform sampler2D uFoamT,uLit;float gCau=0.,gWetB=0.;float gBake=1.,gRock=0.,gNear=0.,gRough=.95,gSnowW=0.;vec3 gN,gP=vec3(0.);vec2 gX,gY;
+`+POOL_GLSL+`
 vec3 lay(float l,vec2 uv,vec2 dx,vec2 dy){vec3 c=textureGrad(uAlb,vec3(uv,l),dx,dy).rgb,m=uMean[int(l)];const vec3 L=vec3(.25,.65,.1);return mix(vec3(dot(c,L)/dot(m,L)),min(c/m,vec3(3.)),.22);}
 // one ground layer: close detail up close, larger tiles further out so repetition never lines up
 #ifdef MINQ
@@ -27,19 +30,25 @@ vec3 flat2(float l,float s,float far,float w,inout vec2 n,inout float h){vec2 p=
 #endif`,
 frag:`
 #ifdef HOLES
- for(int i=0;i<4;i++)if(distance(vWp,uHoles[i].xyz)<uHoles[i].w)discard;
+ if(cavNear(vWp)&&cavF(vWp)<-.2)discard;
+ // the curtains that close the seams between tiles must not hang into the cave
+ if(vSk>.01&&(uInCave>.05||cavNear(vWp)))discard;
 #endif
- vec2 tuv=vWp.xz/(uHalf*2.)+.5;vec4 nm=texture2D(uNM,tuv);gN=vec3(nm.r*2.-1.,0.,nm.g*2.-1.);gN.y=sqrt(max(.02,1.-dot(gN.xz,gN.xz)));gBake=nm.b;vec4 rl4=texture2D(uRel,tuv);vec3 gM=gN;gN=vec3(rl4.r*2.-1.,0.,rl4.g*2.-1.);gN.y=sqrt(max(.02,1.-dot(gN.xz,gN.xz)));gCav=rl4.b;float run=rl4.a*2.-1.;
+ vec2 tuv=vWp.xz/(uHalf*2.)+.5;vec4 nm=texture2D(uNM,tuv);gN=vec3(nm.r*2.-1.,0.,nm.g*2.-1.);gN.y=sqrt(max(.02,1.-dot(gN.xz,gN.xz)));gBake=mix(nm.b,1.,uSoft);vec4 rl4=texture2D(uRel,tuv);vec3 gM=gN;gN=vec3(rl4.r*2.-1.,0.,rl4.g*2.-1.);gN.y=sqrt(max(.02,1.-dot(gN.xz,gN.xz)));gCav=rl4.b;float run=rl4.a*2.-1.;
  float dist=length(vViewPosition);gNear=1.-smoothstep(60.,420.,dist);gX=dFdx(vWp.xz);gY=dFdy(vWp.xz);float hx=dFdx(vWp.y),hy=dFdy(vWp.y);
  vec4 d1=texture2D(uDetail,vWp.xz*.115),d2=texture2D(uDetail,vWp.xz*.013),d3=texture2D(uDetail,vWp.xz*.0031);
  vec3 base=texture2D(uCol,tuv+(d1.rg-.5)*.0007).rgb;float slope=1.-mix(gM.y,gN.y,.55);
  float ks=slope+(d1.r-.5)*.14+(d2.r-.5)*.22-uSnow*(.1+.12*smoothstep(250.,700.,vWp.y)*d2.b);
  float far=smoothstep(28.,190.,dist);
  float mx=max(base.r,base.b),grey=1.-smoothstep(.03,.12,(max(mx,base.g)-min(min(base.r,base.g),base.b))/max(mx,.02));
- float wG=smoothstep(-.02,.035,base.g-mx*.93+(d1.r-.5)*.03-.14*max(0.,base.r-base.g*.98)*step(.001,base.r)/max(base.r,.02)*4.*(1.-smoothstep(5.,11.,vWp.y)))*(1.-uSnow);float wS=(1.-wG)*(1.-smoothstep(5.,9.,vWp.y+(d2.r-.5)*4.))*(1.-uSnow)*(1.-grey);float wA=(1.-wG)*(1.-uSnow)*grey*(1.-wS);float wN=uSnow*smoothstep(.3,.55,base.b);float wD=max(0.,1.-wG-wS-wA-wN);
+ float wG=smoothstep(-.02,.035,base.g-mx*.93+(d1.r-.5)*.03-.14*max(0.,base.r-base.g*.98)*step(.001,base.r)/max(base.r,.02)*4.*(1.-smoothstep(5.,11.,vWp.y)))*(1.-uSnow);float wS=(1.-wG)*(1.-smoothstep(5.,9.,vWp.y+(d2.r-.5)*4.))*(1.-uSnow)*(1.-grey);float wA=(1.-wG)*(1.-uSnow)*grey*(1.-wS);float wN=uSnow*smoothstep(.3,.55,base.b);float sea=smoothstep(-.6,-1.6,vWp.y),bed=sea*(1.-smoothstep(.10,.30,dot(base,vec3(.3,.6,.1))));wG*=1.-sea;wA*=1.-sea;wS=mix(wS,1.,sea);wN*=1.-sea;float wD=max(0.,1.-wG-wS-wA-wN);
  base*=1.+(d2.g-.5)*.45*(1.-wA)+(d3.r-.5)*.5*(1.-uSnow);base=mix(base,base*vec3(1.2,1.03,.72),clamp((d3.g-.46)*2.6,0.,1.)*wG);
  if(wG>.01){float hol=clamp((.5-gCav)*2.4+run*.5,-1.,1.);base*=1.-wG*.30*max(hol,0.);base=mix(base,base*vec3(1.26,1.08,.80),wG*.75*max(-hol,0.));
   float cl=texture2D(uDetail,vWp.xz*.031).r*.6+texture2D(uDetail,vWp.xz*.083).g*.4,md=smoothstep(35.,130.,dist)*(1.-smoothstep(900.,2600.,dist));cl+=(d1.r-.5)*.22;float bush=smoothstep(.5,.78,cl+max(hol,0.)*.12);base*=1.-wG*md*bush*.34;}
+#ifndef MINQ
+ // coral heads and dark hollows between them, seen from the air
+ if(bed>.01){float q=texture2D(uDetail,vWp.xz*.047).r*.36+texture2D(uDetail,mat2(.8,.6,-.6,.8)*vWp.xz*.0313).g*.36+d1.g*.32,f=bed*(1.-smoothstep(500.,1500.,dist)),live=smoothstep(.95,1.25,base.r/max(base.g,.01));base*=1.-f*.55*smoothstep(.50,.36,q);base=mix(base,mix(vec3(.30,.19,.08),mix(vec3(.24,.14,.20),vec3(.20,.24,.12),smoothstep(.4,.6,d3.b)),smoothstep(.42,.6,d2.g))*(.7+.7*d1.r),f*live*smoothstep(.55,.68,q)*.75);}
+#endif
  vec3 rat=vec3(0.);vec2 nd=vec2(0.);float hh=0.;
  if(wG>.01){
 #ifdef LOWQ
@@ -104,12 +113,12 @@ vec3 r=vec3(0.);vec3 q=vec3(0.);float hq=0.;
   float k=smoothstep(.0,1.,gRock+(hr-.5)*.5*gRock*(1.-gRock)*4.);base=mix(base,rock,k);gP=mix(gP,pn*1.25,k);gRough=mix(gRough,.86,k);gRock=k;}
  diffuseColor.rgb=base*(1.-.13*uSnow*gSnowW);float wet=(1.-smoothstep(.15,1.9,vWp.y+(d2.r-.5)*1.4))*step(-.5,vWp.y);diffuseColor.rgb*=1.-.5*wet;gRough=mix(gRough,.32,max(wet*.8,gWetB*.8));
  float gs=gustAt(vWp.xz)*wG*(1.-gRock);diffuseColor.rgb=mix(diffuseColor.rgb*(1.+gs*.8*(.7+d2.r*.6)),vec3(dot(diffuseColor.rgb,vec3(.4,.55,.05)))*vec3(1.5,1.55,1.2),gs*.32);
- if(vWp.y<0.){float dp=-vWp.y;diffuseColor.rgb*=exp(-dp*vec3(.30,.055,.04));
+ if(vWp.y<0.){float dp=-vWp.y;diffuseColor.rgb*=exp(-dp*vec3(.26,.055,.04));
 #ifndef MINQ
-  float cf=(1.-smoothstep(60.,260.,dist))*smoothstep(.05,.7,dp)*exp(-dp*.13);if(cf>.01){vec2 q=vWp.xz+d1.rg*2.2;float a=texture2D(uFoamT,q*.052+uTime*vec2(.0105,.0062)).r,b=texture2D(uFoamT,mat2(.81,.59,-.59,.81)*q*.061-uTime*vec2(.0083,-.0094)).r;gCau=cf*(pow(min(a,b)*1.55,2.2)*2.6-.22);}
+  float cf=(1.-smoothstep(110.,420.,dist))*smoothstep(.05,.7,dp)*exp(-dp*.11);if(cf>.01){vec2 q=vWp.xz+d1.rg*1.6;float a=texture2D(uFoamT,q*.083+uTime*vec2(.0105,.0062)).r,b=texture2D(uFoamT,mat2(.81,.59,-.59,.81)*q*.097-uTime*vec2(.0083,-.0094)).r;gCau=cf*(pow(min(a,b)*1.55,2.2)*2.7-.22);}
 #endif
  }
- if(uWet>.01){float w=uWet*(1.-uSnow),pd=smoothstep(.56,.66,d2.b*.55+d1.g*.45)*(1.-smoothstep(.015,.05,slope))*(1.-gRock)*(1.-.75*wG);diffuseColor.rgb*=1.-w*mix(.26,.5,pd);gRough=mix(gRough,mix(.62,.08,pd),w);gP*=1.-w*pd;}`,
+ if(uWet>.01){float w=uWet*(1.-uSnow),pd=smoothstep(.56,.66,d2.b*.55+d1.g*.45)*(1.-smoothstep(.015,.05,slope))*(1.-gRock)*(1.-.93*wG);diffuseColor.rgb*=1.-w*mix(.26,.5,pd);gPud=w*pd*step(.05,vWp.y);gRough=mix(gRough,mix(.62,.08,pd),w);gP*=1.-w*pd;}`,
 normal:`vec3 nW=gN;nW=normalize(nW+gP*mix(1.05,.5,smoothstep(400.,2600.,length(vViewPosition))));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`,
 
 light:`vec3 Vv=normalize(vViewPosition);vec3 Lv=(viewMatrix*vec4(uSun,0.)).xyz;
@@ -117,5 +126,10 @@ light:`vec3 Vv=normalize(vViewPosition);vec3 Lv=(viewMatrix*vec4(uSun,0.)).xyz;
  if(gRough<.8){float sm=1.-gRough;float hv=max(dot(normal,normalize(Lv+Vv)),0.);reflectedLight.directDiffuse+=uSunCol*pow(hv,mix(12.,70.,sm))*sm*.22*step(0.,dot(normal,Lv));}
 #endif
  float cs=1.-cloudSun(vWp);float fr=smoothstep(uShR.w*.72,uShR.w*.98,distance(vWp,uShR.xyz));float ts=mix(1.,texture2D(uTS,tuv).r,fr);
- reflectedLight.directDiffuse*=gBake*ts*(1.-uCShadow*cs)*(1.+gCau);reflectedLight.indirectDiffuse*=clamp(1.+dot(gP,vec3(.5,.8,.35)),.25,1.9);{vec3 bc=textureLod(uCol,tuv,5.).rgb;reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*(1.-.5*uCShadow*cs)*(.016+.07*gRock+bc*(.05+.55*(1.-nW.y))*(max(uSun.y,0.)+.12)*(1.-.8*uSnow))*(1.+gP.y*.6-gP.x*.4);}float cv=smoothstep(.05,.62,gCav);reflectedLight.indirectDiffuse*=mix(.55,1.05,cv);reflectedLight.directDiffuse*=mix(.84,1.,cv);reflectedLight.indirectDiffuse*=(.72+.28*gBake)*(.85+.15*ts);
+ reflectedLight.directDiffuse*=gBake*ts*(1.-uCShadow*cs)*(1.+gCau);reflectedLight.indirectDiffuse*=clamp(1.+dot(gP,vec3(.5,.8,.35)),.25,1.9);{vec3 bc=textureLod(uCol,tuv,5.).rgb;reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*(1.-.5*uCShadow*cs)*(.016+.07*gRock+bc*(.05+.55*(1.-nW.y))*(max(uSun.y,0.)+.12)*(1.-.8*uSnow))*(1.+gP.y*.6-gP.x*.4);}float cv=smoothstep(.05,.62,gCav);reflectedLight.indirectDiffuse*=mix(.68,1.05,cv);reflectedLight.directDiffuse*=mix(.84,1.,cv);reflectedLight.indirectDiffuse*=(.84+.16*gBake)*(.88+.12*ts);
+ if(uWet>.01&&uSnow<.5){vec3 rl=cameraPosition-vWp;float dd=length(rl);vec3 V2=rl/max(dd,.01);if(gPud>.02&&dd<900.){vec4 q=pool(vWp,V2,dd);float k=gPud*clamp(q.a*1.25+.08,0.,1.)*(1.-smoothstep(500.,900.,dd));reflectedLight.directDiffuse*=1.-k;reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,q.rgb,k);}
+  // a wet skin on everything else catches the sky at low angles
+  reflectedLight.indirectDiffuse+=skyBase(vec3(0.,.35,.94))*pow(1.-max(dot(V2,nW),0.),4.)*uWet*.14*(1.-gPud);}
+ if(uJet.w>.004)reflectedLight.directDiffuse+=(diffuseColor.rgb*(3.2+7.*uNight)+.02)*jetL(vWp,nW);
+ if(uNight>.02)reflectedLight.indirectDiffuse+=diffuseColor.rgb*texture2D(uLit,tuv).rgb*uNight*1.7*(1.+gP.x*.3+gP.z*.2);
  if(gSnowW>.3){float sp=step(.988,texture2D(uDetail,vWp.xz*.35).a)*gNear;reflectedLight.directDiffuse+=sp*uSunCol*.7*gBake*gSnowW;}`};

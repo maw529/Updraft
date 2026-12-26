@@ -12,3 +12,5 @@ export function gustAt(g,x,z){if(!g||g.amp<.002)return 0;const c=-g.dz*x+g.dx*z,
  return (1-ss(.93,1,f))*ss(.25,.9,f)*ss(.12,.66,.5+.5*Math.sin(n*2.4+c*.0043))*g.amp}
 // seconds until the next gust reaches a point, or 9 if none within that time
 export function gustIn(g,x,z){for(let t=0;t<9;t+=.5){const q={...g,ph:g.ph+t*GUST_V/GUST_L};if(gustAt(q,x,z)>.35*g.amp)return t}return 9}
+// light from the jet pack's two flames: uJet the point between them and how strong, uJetX from there to one of them
+export const JET_GLSL='uniform vec4 uJet;uniform vec3 uJetX,uJetC;vec3 jetL(vec3 w,vec3 n){vec3 a=uJet.xyz+uJetX-w,b=uJet.xyz-uJetX-w;float p=dot(a,a),q=dot(b,b);vec3 l=uJetC*uJet.w*((.25+.75*max(0.,dot(n,a)/sqrt(p+.001)))/(.22+p*(.8+.06*p))+(.25+.75*max(0.,dot(n,b)/sqrt(q+.001)))/(.22+q*(.8+.06*q)))*.5;return l/(1.+1.1*max(l.r,l.b));}\n';

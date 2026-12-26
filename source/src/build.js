@@ -12,7 +12,7 @@ const _m=new THREE.Matrix4(),_n=new THREE.Matrix3(),_v=new THREE.Vector3(),_e=ne
 // surface kind per vertex: n>0 = texture layer n-1 (see tex.js), 0 plain, -1 gloss paint, -2 metal, -3 rubber/leather.
 // When a builder does not say, it is guessed from colour, size and shape.
 const _h={},hsl=c=>{const k=typeof c==='string'?c:c.join();if(!_h[k]){const o={};(typeof c==='string'?new THREE.Color(c):new THREE.Color(...c)).getHSL(o);_h[k]=[o.h,o.s,o.l]}return _h[k]};
-const guess=(c,size,roof,win,stat)=>{const [h,s,l]=hsl(c);if(win===1)return h<.09&&s>.25&&l<.62?13:15;if(win===2||win===4)return 15;if(win===3)return 17;if(roof)return l>.85?8:14;const wood=h>.035&&h<.13&&s>.18&&s<.75&&l<.62&&l>.1;
+const guess=(c,size,roof,win,stat)=>{const [h,s,l]=hsl(c);if(win===1)return h<.09&&s>.25&&l<.62?13:15;if(win===2||win>=4)return 15;if(win===3)return 17;if(roof)return l>.85?8:14;const wood=h>.035&&h<.13&&s>.18&&s<.75&&l<.62&&l>.1;
  if(stat||size>4){if(wood)return 9;if(s<.17)return l<.4?(size>3?16:-3):l<.82?(size>1.6?7:-2):15;return size>1.6?15:-1}
  return s<.2?(l>.36?-2:-3):wood&&l<.45?-3:-1};
 const uvAuto=(g,v,n,sx,sy,sz)=>{const t=g.type[0]+g.type[1];if(t==='Cy'||t==='Co'){if(Math.abs(n.y)>.95)return [v.x*sx,v.z*sz];return null}if(t==='Sp'||t==='To'||t==='La')return null;const x=n.x/sx,y=n.y/sy,z=n.z/sz,l=Math.hypot(x,y,z)||1,ny=y/l;if(Math.abs(ny)>.95)return [v.x*sx,v.z*sz];const q=Math.hypot(x,z)||1;return [(v.x*sx*z-v.z*sz*x)/q,v.y*sy/Math.sqrt(Math.max(.05,1-ny*ny))]};

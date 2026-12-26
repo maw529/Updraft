@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import {B} from './build.js';
 import {propMat,propMatDS,lakeMesh,patch} from './gfx.js';
 import {TAU,clamp,lerp,damp,hyp,wrapPi} from './util.js';
+import {FINDS2,MAKE2} from './finds2.js';
 export const FINDS=[
- {id:'castaway',i:'marisol',n:'The castaway',h:'Somebody has been waving from a raft, out past the sea arch.',at:[-1500,-520],water:true,r:16,near:55,say:'The castaway. Help is on its way.'},
+ {id:'castaway',i:'marisol',n:'The castaway',h:'Somebody has been waving from a raft, out past the sea arch.',at:[-1500,-520],water:true,r:16,near:55,say:'The castaway. Help\'s on its way. They\'d like a sandwich, too.'},
  {id:'treasure',i:'marisol',n:'X marks the spot',h:'A quiet beach in the north-east has an X on it.',at:[1040,-760],r:8,o:{lo:1.5,hi:5.5,slope:.45,pads:false,wide:0},near:42,sand:'#e2cf9d',say:'Treasure, and nobody else in sight.'},
  {id:'dolphins',i:'marisol',n:'Dolphins',h:'They like the open water south-east of the pier. Fly low.',at:[620,1640],water:true,r:30,near:60,say:'Dolphins. They seem to be racing you.'},
  {id:'sandcastle',i:'marisol',n:'Grand Marisol, scale model',h:'The hotel beach has a second, much smaller hotel.',at:[-210,1190],r:9,o:{lo:1.4,hi:9,slope:.5,pads:false,wide:0},near:45,sand:'#e6d8ae',say:'The biggest sandcastle on the island.'},
- {id:'yeti',i:'frost',n:'Not a snowman',h:'High on the southern slopes of the peak, something large is shy.',at:[-250,-330],r:9,o:{lo:60,slope:.55,pads:false,wide:0},near:75,say:'That was no snowman. It waved.'},
+ {id:'yeti',i:'frost',n:'Not a snowman',h:'High on the southern slopes of the peak, something large is shy.',at:[-250,-330],r:9,o:{lo:60,slope:.55,pads:false,wide:0},near:75,say:'That wasn\'t a snowman. It waved.'},
  {id:'penguins',i:'frost',n:'Penguin parade',h:'A floe west of the icebergs is unusually busy.',at:[1330,-980],water:true,r:18,near:60,say:'A penguin parade. They look very organised.'},
  {id:'snowpilot',i:'frost',n:'Captain Frost',h:'One pilot near the frozen lake never takes off.',at:[-820,470],r:9,near:48,say:'Captain Frost, waiting for clearance since November.'},
  {id:'narwhals',i:'frost',n:'Narwhals',h:'Look for horns in the water off the southern shore.',at:[-420,1680],water:true,r:26,near:60,say:'Narwhals. Mind the pointy end.'},
@@ -16,7 +17,7 @@ export const FINDS=[
  {id:'cats',i:'mikazuki',n:'Cat island',h:'A small islet south of the lagoon has a lot of residents and no houses.',at:[-420,1080],water:true,r:20,near:60,say:'Cat island. Nobody got up.'},
  {id:'crane',i:'mikazuki',n:'Paper crane',h:'Something folded floats on the lagoon.',at:[150,60],water:true,r:14,near:48,say:'A paper crane, taller than a house.'},
  {id:'koi',i:'mikazuki',n:'Swimming in the wind',h:'Fish fly over the western shore.',at:[-820,-120],r:8,near:55,say:'Carp streamers, swimming upwind.'},
- {id:'saucer',i:'nation',n:'Crop circle',h:'A farmer on the central plain has questions about the field.',at:[-190,-420],r:24,near:85,sand:'#c8b25a',say:'You did not see that.'},
+ {id:'saucer',i:'nation',n:'Crop circle',h:'A farmer on the central plain has questions about the field.',at:[-190,-420],r:24,near:85,sand:'#c8b25a',say:'You didn\'t see that.'},
  {id:'twine',i:'nation',n:"World's largest ball of twine",h:'Roadside pride, somewhere east of the great arch.',at:[620,180],r:9,near:50,say:"The world's largest ball of twine. Worth the detour."},
  {id:'dino',i:'nation',n:'The big dig',h:'Bones are coming up out of the south-western desert.',at:[-1560,520],r:18,near:60,sand:'#cfa06a',say:'Old bones. Very old bones.'},
  {id:'drivein',i:'nation',n:'Drive-in',h:'There is a film showing in the open, west of the river.',at:[-760,60],r:24,near:70,sand:'#a59a86',say:'The film is about a gyrocopter.'},
@@ -26,6 +27,8 @@ export const FINDS=[
  {id:'axolotl',i:'ixkaan',n:'The lagoon has a face',h:'Something in the middle of the lagoon is smiling.',at:[-280,800],water:true,r:14,near:60,say:'An axolotl the size of a bus. It seems pleased to see you.'},
  {id:'geese',i:null,n:'In formation',h:'Hold a steady course up high in Free flight. Someone may join you.',say:'The geese have made you their leader.'},
 ];
+export const HOME_FINDS=FINDS.length;// the five islands and the air: what the golden globe asks for
+FINDS.push(...FINDS2);
 const mk=(b,ds)=>{const m=b.mesh(ds?propMatDS:propMat);return m};
 // a simple upright animal: rabbits, cats, penguins
 function critter(b,k,x=0,y=0,z=0,ry=0,s=1){b.push(x,y,z,ry,0,0,s);if(k==='penguin'){b.sph(0,.62,0,.42,'#22262e',{sy:1.45,sz:.95,seg:10});b.sph(0,.58,-.1,.36,'#f6f4ee',{sy:1.4,seg:10});b.sph(0,1.3,-.02,.25,'#22262e',{seg:9});b.cone(0,1.2,-.32,.07,.24,'#f0962a',{rx:-Math.PI/2,seg:6});for(const q of[-1,1]){b.sph(q*.42,.66,0,.1,'#22262e',{sy:3.6,rz:q*.25,seg:6});b.box(q*.17,0,-.12,.2,.07,.34,'#f0962a')}}
@@ -58,5 +61,5 @@ const w_=(w,s,x,z)=>w.hf.at(s.x+x,s.z+z)-s.y;
 // a pod that leaps in turn along a circle, and keeps pace with whoever flies low beside it
 function leap(L,s,g,f,n,sp){const P=[...Array(n)].map((_,i)=>{const b=new B();b.solid=false;b.mt=-1;f(b);const m=mk(b);g.add(m);return {m,u:0}});const c={x:s.x,z:s.z,h:0,go:0};g.position.set(0,0,0);return (dt,v,t,cam)=>{const d=v?hyp(v.p.x-c.x,v.p.z-c.z):1e9,W=L.w,near=v&&d<170&&v.p.y<70&&v.speed>5;let h=c.h+dt*.12;if(near){const ax=v.p.x+Math.sin(v.h)*16+Math.cos(v.h)*9-c.x,az=v.p.z-Math.cos(v.h)*16+Math.sin(v.h)*9-c.z;h=Math.atan2(ax,-az)}else if(hyp(c.x-s.x,c.z-s.z)>120)h=Math.atan2(s.x-c.x,-(s.z-c.z));let nh=c.h+clamp(wrapPi(h-c.h),-1.6*dt,1.6*dt);const V=near?Math.min(v.speed*1.05,30):7*sp;const look=q=>W.hf.at(c.x+Math.sin(nh)*q,c.z-Math.cos(nh)*q)>-2.5;if(look(30))nh=c.h+1.8*dt;c.h=nh;if(!look(6)){c.x+=Math.sin(nh)*V*dt;c.z-=Math.cos(nh)*V*dt}else c.h+=2*dt;
   P.forEach(({m},i)=>{const q=(t*.42*sp/1.5+i*.37)%1,k=q*TAU,up=Math.sin(k),row=(i%3-1)*3.4+Math.sin(i*9)*.8,bk=(i/3|0)*5+(i%2)*2;const x=c.x+Math.cos(nh)*row-Math.sin(nh)*bk,z=c.z+Math.sin(nh)*row+Math.cos(nh)*bk;m.position.set(x,up*2.5-1.1,z);m.rotation.order='YXZ';m.rotation.set(Math.cos(k)*.85,-nh,0);const o=P[i].u;if(o<0&&up*2.5-1.1>=0||o>=0&&up*2.5-1.1<0&&o<9)if(hyp(cam.x-x,cam.z-z)<260)W.fx('splash',x,.2,z,.45);P[i].u=up*2.5-1.1});s.cx=c.x;s.cz=c.z}}
-export function buildFind(L,s){const w=L.w,d=s.d,g=new THREE.Group(),b=new B();b.solid=false;s.y=s.water?0:w.hf.at(s.x,s.z);g.position.set(s.x,s.y,s.z);const f=MAKE[d.id](L,s,g,b);if(b.P.length){const m=mk(b);m.castShadow=m.receiveShadow=true;g.add(m)}g.traverse(o=>{if(o.isMesh&&o.material===propMat)o.castShadow=true});w.root.add(g);
+export function buildFind(L,s){const w=L.w,d=s.d,g=new THREE.Group(),b=new B();b.solid=false;s.y=d.air?d.air[1]:s.water?0:w.hf.at(s.x,s.z);g.position.set(s.x,s.y,s.z);const f=(MAKE[d.id]||MAKE2[d.id])(L,s,g,b);if(b.P.length){const m=mk(b);m.castShadow=m.receiveShadow=true;g.add(m)}g.traverse(o=>{if(o.isMesh&&o.material===propMat)o.castShadow=true});w.root.add(g);
  return (dt,v,t,cam)=>{const x=s.cx??s.x,z=s.cz??s.z,dc=hyp(cam.x-x,cam.z-z),D=v?Math.hypot(v.p.x-x,v.p.y-s.y,v.p.z-z):1e9;g.visible=dc<1500;if(!g.visible&&s.cx===undefined)return;f?.(dt,v,t,cam,D);if(D<d.near&&v&&!v.crashed)L.found(d.id)}}

@@ -1,14 +1,16 @@
 # Updraft
 
-A flying game for your browser, in the spirit of the classic flight school games. Take a hang glider, jet pack, gyrocopter, seaplane or stunt plane over five islands, earn your badges, race your rivals, or just explore.
+A flying game for your browser, in the spirit of the classic flight school games. Take a hang glider, jet pack, gyrocopter, seaplane or stunt plane over eight islands. Follow a story, earn your badges, race your rivals, or just explore.
 
 ![A hang glider over Isla Marisol](docs/glider.jpg)
 
 ![An air race through a river canyon against five rival biplanes](docs/air-race.jpg)
 
-![Sunset light, clear shallows and breaking waves](docs/light-and-ocean.jpg)
+![The archipelago by day and at sunset, a volcano with running lava, and an air race past the aqueduct](docs/archipelago.jpg)
 
-![Towering clouds at sunset, a jungle with undergrowth, and Isla Marisol by day](docs/landscapes-and-skies.jpg)
+![Coral reefs, a glowing sea at night, a storm, and a scene from the story](docs/nights-storms-reefs.jpg)
+
+![Clouds over Isla Marisol by day and at sunset](docs/new-clouds.jpg)
 
 ![The pyramid, floating ruins and lagoon of Isla Ixkaan, with the seaplane and gyrocopter](docs/islands.jpg)
 
@@ -21,17 +23,18 @@ Or download it to play offline:
 1. Open [Updraft.html](Updraft.html) and press the **Download raw file** button (the arrow at the top right of the file).
 2. Open the downloaded file in Chrome or Edge.
 
-The whole game is that one file, about 10 MB. There is nothing to install, and your progress is saved in your browser. If the game drops below 20 frames a second for more than 2 seconds, it makes the picture less sharp by itself to keep up. You can also choose a lower picture quality in Settings, or change shadows, resolution and more one by one under Fine-tune graphics. On a strong graphics card, try the top level, Ultra+.
+The whole game is that one file, about 12 MB. There is nothing to install, and your progress is saved in your browser. If the game drops below 20 frames a second for more than 2 seconds, it makes the picture less sharp by itself to keep up. You can also choose a lower picture quality in Settings, or change shadows, resolution and more one by one under Fine-tune graphics. On a strong graphics card, try the top level, Ultra+.
 
 ## What's in it
 
+- **The Lantern Road:** a story in 20 flights, with a mystery underneath
 - **Flight school:** tests for the hang glider, jet pack, gyrocopter and seaplane, each scored out of 100
 - **Air races:** five courses against five rivals, and three championships
 - **Stunts:** loops, rolls and combos with smoke trails, and a 90 second stunt show on each island
 - **Bonus games:** skydiving, cannonball and spring boots
-- **Free flight:** any island, at any hour, with golden feathers and secrets to find
+- **Free flight:** one sea you can cross from island to island, with moving weather, days that turn to night, coral reefs, caves and secrets to find
 - **Today's flight:** a new course every day
-- **Five islands:** Isla Marisol, Frosthollow, Mikazuki, Little Nation and Isla Ixkaan
+- **Eight islands:** Isla Marisol, Frosthollow, Mikazuki, Little Nation, Isla Ixkaan, Lantern Shoals, Cinder and The Aerie
 - **Extras:** a pilot creator, film replays, photo mode and a flying club that grows as you earn badges
 
 ## Controls
@@ -41,8 +44,9 @@ The whole game is that one file, about 10 MB. There is nothing to install, and y
 | Steer | WASD or arrow keys | Left stick |
 | Main action (throttle up, strong jet, flare, flap) | Space | A |
 | Second action (throttle down, weak jet, brake) | Shift | B |
-| Special (hover, missile, drop water, camera, hold to roll) | F | Right trigger |
+| Special (hover, soft dart, drop water, camera, hold to roll) | F | Right trigger |
 | Change view | V | Y |
+| Sea chart, in Free flight | M | |
 | Photo mode | P | D-pad up |
 | Restart | R | Back |
 | Pause | Esc | Start |
@@ -57,6 +61,10 @@ The game shows the controls for each vehicle as you fly. On a touch screen, a st
 ![Touch controls and the main menu](docs/touch-controls.jpg)
 
 ![A pilot in a leather jacket and goggles, up close](docs/pilot.jpg)
+
+## What's new
+
+See the [change log](CHANGELOG.md).
 
 ## Build it yourself
 

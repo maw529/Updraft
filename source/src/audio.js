@@ -88,6 +88,8 @@ export class Audio{
   switch(k){
    case 'ring':{const n=74+sc[Math.min(10,a)]-(a>10?0:0);B(n,0,.2);B(n+7,.07,.17);break}
    case 'bonus':B(79,0,.2);B(83,.06,.18);B(86,.12,.18);B(91,.18,.2,1.4);break;
+   case 'radio':this.noise(t,.045,2600,1.2,.16,'bandpass',S);for(let i=0;i<3;i++)this.tone([520,610,460,390,680,740,430,820,350,900,480,170][a]*(1+.12*Math.sin(i*2.1+a)),t+.06+i*.055,.045,.045,'triangle');break;
+   case 'voice':for(let i=0;i<4;i++)this.tone([520,610,460,390,680,740,430,820,350,900,480,170][a]*(1+.14*Math.sin(i*1.9+a)),t+i*.06,.05,.05,'triangle');break;
    case 'time':this.tone(1400,t,.05,.07,'square');break;
    case 'pop':this.noise(t,.09,1500,.7,.9,'bandpass',S);this.tone(700,t,.09,.25,'sine',180);break;
    case 'shutter':this.noise(t,.02,4200,1,.6,'highpass',S);this.noise(t+.07,.03,2600,1,.5,'bandpass',S);break;

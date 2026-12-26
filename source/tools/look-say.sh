@@ -1,0 +1,1 @@
+S=${S:-1280x720} T=${T:-} C=${C:-2} bash /tmp/st.sh ${1} "G.story.done={s1:90,s2:90,s3:90,s4:90,s5:90,s6:90,s7:90};await G.taleOpen('$2');G.halt=true;for(let i=0;i<9;i++)G.sayStep(.5);0" "G.sayNext();G.sayNext();G.sayNext();for(let i=0;i<9;i++)G.sayStep(.5);0" "G.sayNext();G.sayNext();for(let i=0;i<9;i++)G.sayStep(.5);0" "G.storyAct('sayskip');0"

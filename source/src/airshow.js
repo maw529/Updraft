@@ -9,7 +9,7 @@ const ORD=['','1st','2nd','3rd','4th','5th','6th'],MED=['No medal','Bronze','Sil
 export const raceTime=t=>{const m=t/60|0,s=(t-m*60);return `${m}:${s<10?'0':''}${s.toFixed(1)}`};
 // where each 90 second show begins: [place, heading]
 const STAGE={marisol:[[577,95,1010],0],frost:[[1640,70,1080],0],mikazuki:[[60,60,250],0],nation:[[-2800,70,-230],90],ixkaan:[[-60,130,330],-5]};
-const START={marisol:'The aqueduct is straight ahead, with the castle behind it.',frost:'The oil rig stands on legs. There is room underneath.',mikazuki:'The great gate is ahead, and the cave is across the lagoon.',nation:'The red bridge is ahead, and the canyon is behind the hills.',ixkaan:'The stone ring is ahead. It is a tight fit.'};
+const START={marisol:'The aqueduct is straight ahead, with the castle behind it.',frost:'The oil rig stands on legs. There\'s room underneath.',mikazuki:'The great gate is ahead, and the cave is across the lagoon.',nation:'The red bridge is ahead, and the canyon is behind the hills.',ixkaan:'The stone ring is ahead. It\'s a tight fit.'};
 const HINTS=['Hold {z} and push sideways to roll','Pull all the way back to loop','Skim the waves or the grass to keep a combo alive','Different stunts are worth more than the same one again'];
 const pick=a=>a[Math.random()*a.length|0];
 const base=()=>({best:{},trophy:{},cup:null,lv:0});
@@ -67,7 +67,7 @@ export const airPart={
    (this.pops||[]).filter(q=>q.t<1.5).slice(-3).reverse().forEach((q,i)=>{g.globalAlpha=Math.min(1,(1.5-q.t)*2)*(1-i*.3);h.text(`${q.s}  +${q.p}`,cx,by-50-i*27,i?18:23,'#fffaf0','center',F,750);g.globalAlpha=1})}},
  // ---------------- results
  airLeave(){const show=!!this.def.show;this.races(show?'show:'+this.def.isle:this.def.champ?'cupgo':'race:'+this.def.isle)},
- raceResults(){const T=this.raceT,R=this.m.race,A=this.air,d=this.def,me=T.find(q=>q.you),b=A.best[d.isle],news=[];if(d.cup>=A.lv||!b)A.best[d.isle]={t:Math.min(me.t,b?.t||1e9),pos:Math.min(me.pos,b?.pos||9)};if(b&&me.t<b.t)news.push('Your fastest time on this course');
+ raceResults(){if(this.tale)return this.storyResults();const T=this.raceT,R=this.m.race,A=this.air,d=this.def,me=T.find(q=>q.you),b=A.best[d.isle],news=[];if(d.cup>=A.lv||!b)A.best[d.isle]={t:Math.min(me.t,b?.t||1e9),pos:Math.min(me.pos,b?.pos||9)};if(b&&me.t<b.t)news.push('Your fastest time on this course');
   let extra='',nxt='<button class="btn pri" data-a="retry" data-f>Race again</button>',head=me.pos===1?'You win!':`You finish ${ORD[me.pos]}`;
   if(d.champ&&A.cup){const c=A.cup,plus={};for(const q of T){plus[q.id]=q.pts;c.pts[q.id]=(c.pts[q.id]||0)+q.pts}c.round++;const name=CUPS[c.lv].n;extra=`<h4>${name}, after round ${c.round}</h4>${this.standings(c,plus)}`;
    if(c.round>=5){const L=Object.entries(c.pts).sort((x,y)=>y[1]-x[1]||(x[0]==='you'?-1:1)),pos=L.findIndex(q=>q[0]==='you')+1,id=CUPS[c.lv].id,old=A.trophy[id]||9;A.trophy[id]=Math.min(old,pos);head=pos===1?`${name} champion!`:`${ORD[pos]} in the ${name}`;if(pos<=3&&old>3&&CUPS[c.lv+1])news.push(`The ${CUPS[c.lv+1].n} is open`);A.cup=null;nxt='<button class="btn pri" data-a="races" data-f>To the trophies</button>';if(pos===1)this.pendEnd=0;d.champ=false}

@@ -1,9 +1,9 @@
 // The flying club: how far it has grown, what has been earned and what is on the shelf. Everything is worked out from the save,
 // so whatever a player did before the club existed counts too.
 import {LIVERIES} from './actors.js';
-import {FINDS} from './finds.js';
+import {FINDS,HOME_FINDS} from './finds.js';
 import {MISSIONS} from './missions.js';
-import {ISLANDS} from './islands.js';
+import {ISLANDS} from './islands.js';import {MORE} from './isles.js';
 export const STAGES=[
  {b:0,n:'A tent and a windsock',d:'Every club starts somewhere.'},
  {b:1,n:'The hut',d:'A door that locks, a stove and a kettle.'},
@@ -14,7 +14,7 @@ export const STAGES=[
  {b:12,n:'Headquarters',d:'A fountain, a golden wing, and your name on the plaque.'},
 ];
 const PL=(n,a,b=a+'s')=>`${n} ${n===1?a:b}`;
-const COUNT={b:n=>PL(n,'badge'),g:n=>PL(n,'gold badge'),f:n=>PL(n,'golden feather'),d:n=>PL(n,'discovery','discoveries'),p:n=>PL(n,'photo')};
+const COUNT={b:n=>PL(n,'badge'),g:n=>PL(n,'gold badge'),f:n=>PL(n,'golden feather'),d:n=>PL(n,'discovery','discoveries'),p:n=>PL(n,'photo'),h:n=>PL(n,'good turn'),s:n=>n>19?'Finish the story':`Fly ${PL(n,'story flight')}`};
 // u: b badges, g gold badges, f feathers, d discoveries, p photos, id one discovery, i every discovery on an island
 export const needText=u=>u.id?`Find “${FINDS.find(f=>f.id===u.id).n}”`:u.i?`All discoveries on ${ISLANDS[u.i].name}`:Object.keys(u).map(k=>COUNT[k](u[k])).join(' and ');
 export const WEAR=[
@@ -39,7 +39,12 @@ export const TROPHIES=[
  {id:'flawless',n:'Flawless',h:'Score 100 on any test',i:'100',f:g=>[g.save.stamps.hundred?1:0,1]},
  ...Object.values(ISLANDS).map(i=>({id:'f_'+i.id,n:i.name+' feathers',h:`All ten golden feathers on ${i.name}`,i:'feather',f:g=>[(g.save.feathers[i.id]||[]).length,10]})),
  {id:'compass',n:'Brass compass',h:'Make eight discoveries',i:'compass',f:g=>[g.findsN(),8]},
- {id:'globe',n:'Golden globe',h:'Make every discovery',i:'globe',f:g=>[g.findsN(),FINDS.length]},
+ {id:'globe',n:'Golden globe',h:'Make every discovery on the five islands, and one in the air',i:'globe',f:g=>[FINDS.slice(0,HOME_FINDS).filter(f=>g.save.finds[f.id]).length,HOME_FINDS]},
+ ...Object.values(MORE).map(i=>({id:'f_'+i.id,n:i.name+' feathers',h:`All ten golden feathers on ${i.name}`,i:'feather',f:g=>[(g.save.feathers[i.id]||[]).length,10],far:i.id})),
+ {id:'sextant',n:'Old sextant',h:'Make every discovery on Lantern Shoals, Cinder and the Aerie',i:'compass',f:g=>[FINDS.slice(HOME_FINDS).filter(f=>g.save.finds[f.id]).length,FINDS.length-HOME_FINDS]},
+ {id:'neighbour',n:'Good neighbour',h:'Do ten good turns in Free flight',i:'sun',f:g=>[g.goodN(),10]},
+ {id:'dash',n:'First to the post',h:'Win five races that a rival offers in Free flight',i:'plane',f:g=>[g.save.good?.race||0,5]},
+ {id:'lantern',n:'The Lantern Road',h:'Finish the story',i:'sun',f:g=>[Object.keys(g.save.story?.done||{}).length,20]},
  {id:'camera',n:'Silver camera',h:'Take ten pictures in photo mode',i:'camera',f:g=>[g.save.shots||0,10]},
  {id:'daily',n:'Early bird',h:'Finish today’s flight on seven different days',i:'sun',f:g=>[g.save.daily.count||0,7]},
  {id:'tests',n:'Full logbook',h:'Finish every test and bonus game',i:'book',f:g=>[MISSIONS.filter(m=>g.save.best[m.id]!==undefined).length,MISSIONS.length]},
@@ -47,7 +52,7 @@ export const TROPHIES=[
 ];
 const ICON={wing:'<path d="M3 13c5-7 13-8 18-7-2 2-3 3-6 4 1 0 2 0 3-.3-2 2.300-4 3-7 3.300-3 .300-5 0-8 0z"/>',glider:'<path d="M12 5l10 9-10-3L2 14z"/><path d="M12 11l-3 6h6z"/>',belt:'<rect x="6" y="5" width="4.500" height="10" rx="2.200"/><rect x="13.500" y="5" width="4.500" height="10" rx="2.200"/><path d="M7 16h2.500l-1.200 4zM14.500 16H17l-1.200 4z"/>',gyro:'<rect x="2" y="4.500" width="20" height="1.800" rx=".900"/><path d="M11.200 6h1.600v5h-1.600zM6 11h9c3 0 4 2 4 4H9c-2 0-3-2-3-4z"/><circle cx="9" cy="18" r="1.600"/><circle cx="16" cy="18" r="1.600"/>',plane:'<path d="M11 3h2l.6 4H22v2.600l-8.200.8-.6 6.600 3 1.400V20H7.800v-1.600l3-1.400-.6-6.600L2 9.600V7h8.400z"/><rect x="6.500" y="4.500" width="1.500" height="9" rx=".7"/><rect x="16" y="4.500" width="1.500" height="9" rx=".7"/>',star:'<path d="M12 3l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.700z"/>',chute:'<path d="M3 11a9 7 0 0118 0c-2-1.500-4-1.500-6 0-2-1.500-4-1.500-6 0-2-1.500-4-1.500-6 0z"/><path d="M4 12l7.500 7M20 12l-7.500 7M12 12v7" fill="none" stroke="currentColor" stroke-width="1.200"/>',spring:'<path d="M7 5h10M7 9l10 2M7 13l10 2M7 17l10 2" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',feather:'<path d="M20 3C10 4 5 10 6 18l-2 3 1 .500 2-3C15 18 20 12 20 3z"/>',compass:'<path fill-rule="evenodd" d="M12 3a9 9 0 100 18 9 9 0 000-18zm4 5l-2.500 5.500L8 16l2.500-5.500z"/>',globe:'<path fill-rule="evenodd" d="M12 3a9 9 0 100 18 9 9 0 000-18zM5 9.500h14v1H5zm0 4.500h14v1H5zM11.500 4h1v16h-1z"/>',camera:'<path fill-rule="evenodd" d="M9 5h6l1.500 2.500H20a1.500 1.500 0 011.500 1.500v9a1.500 1.500 0 01-1.500 1.500H4A1.500 1.500 0 012.500 18V9A1.500 1.500 0 014 7.500h3.500zM12 9.500a4 4 0 100 8 4 4 0 000-8z"/>',sun:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2 2M16.700 16.700l2 2M18.700 5.300l-2 2M7.300 16.700l-2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',book:'<path d="M3 5c3-1 6-1 8.500.500v14C9 18 6 18 3 19zM21 5c-3-1-6-1-8.500.500v14C15 18 18 18 21 19z"/>',crown:'<path d="M3 7l5 4 4-7 4 7 5-4-2 11H5z"/>','100':'<text x="12" y="16.500" text-anchor="middle" font-size="11" font-weight="900">100</text>'};
 export const cup=(i,on)=>`<svg viewBox="0 0 60 66" class="cup ${on?'on':''}" aria-hidden="true"><path class="h" d="M14 12H5c0 13 5 19 13 20M46 12h9c0 13-5 19-13 20" fill="none"/><path class="a" d="M12 6h36c0 22-6 34-14 36v7h8v5H18v-5h8v-7C18 40 12 28 12 6z"/><rect class="p" x="14" y="55" width="32" height="8" rx="1.500"/><g class="i" transform="translate(18 9)">${ICON[i]}</g></svg>`;
-export const met=(g,u)=>!u||!!g.save.opts.all||Object.keys(u).every(k=>k==='id'?!!g.save.finds[u.id]:k==='i'?FINDS.filter(f=>f.i===u.i).every(f=>g.save.finds[f.id]):({b:g.badges(),g:g.golds(),f:g.feathersN(),d:g.findsN(),p:g.save.shots||0})[k]>=u[k]);
+export const met=(g,u)=>!u||!!g.save.opts.all||Object.keys(u).every(k=>k==='id'?!!g.save.finds[u.id]:k==='i'?FINDS.filter(f=>f.i===u.i).every(f=>g.save.finds[f.id]):({b:g.badges(),g:g.golds(),f:g.feathersN(),d:g.findsN(),p:g.save.shots||0,h:g.goodN(),s:Object.keys(g.save.story?.done||{}).length})[k]>=u[k]);
 export const stageOf=b=>{let s=0;STAGES.forEach((q,i)=>{if(b>=q.b)s=i});return s};
 const W=Object.fromEntries(WEAR.map(w=>[w.k+':'+w.v,w]));
 export const careerPart={

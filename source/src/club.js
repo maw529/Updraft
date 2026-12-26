@@ -1,4 +1,5 @@
 // The flying club beside the Marisol runway. It starts as a tent and gains a building at a time as badges are earned.
+import {tent} from './bits.js';
 import * as THREE from 'three';
 import {B} from './build.js';
 import {propMat,propMatDS} from './gfx.js';
@@ -24,7 +25,7 @@ export class Club{
   deco(()=>{b.cyl(-9,-.4,-11,.09,.07,6.6,'#eceae2',{seg:6})});{const s=new B();s.solid=false;for(let i=0;i<5;i++)s.cyl(0,-.6*(i+1),0,.42-.06*(i+1),.42-.06*i,.6,i%2?'#ffffff':'#ff5a3c',{seg:9,open:true});const m=this.sock=s.mesh(propMatDS);m.position.set(-9,6.1,-11);g.add(m)}
   wing(12,-14,.35,RED,'#ffd23f');
   if(n<3){ // the tent
-   const C='#d9c99c',C2='#c2b07f';D.push(2,0,2,0);D.tri([[-4,0,-3.4],[4,0,-3.4],[4,3.6,0]].reverse(),C);D.tri([[-4,0,-3.4],[4,3.6,0],[-4,3.6,0]].reverse(),C);D.tri([[-4,0,3.4],[4,0,3.4],[4,3.6,0]],C2);D.tri([[-4,0,3.4],[4,3.6,0],[-4,3.6,0]],C2);D.tri([[4,0,-3.4],[4,0,3.4],[4,3.6,0]],C);D.tri([[-4,0,3.4],[-4,0,-1],[-4,3.6,0]],C);D.pop();deco(()=>{b.cyl(-2.1,-.2,2,.08,.08,4.1,DARK,{seg:6});b.cyl(6.1,-.2,2,.08,.08,4.1,DARK,{seg:6});b.box(-5.2,.75,1,2.2,.1,1.1,WOOD);for(const s of[-1,1])for(const t of[-1,1])b.beam([-5.2+s*.9,0,1+t*.4],[-5.2+s*.7,.76,1+t*.3],.05,DARK);b.box(-5.4,.85,1,.5,.35,.35,BLUE)})}
+   deco(()=>tent(b,2,-.02,2,-Math.PI/2+Math.PI*.12,2.0,'#d9c79a',{in:'#5a4c38'}));deco(()=>{b.box(-5.2,.75,1,2.2,.1,1.1,WOOD);for(const s of[-1,1])for(const t of[-1,1])b.beam([-5.2+s*.9,0,1+t*.4],[-5.2+s*.7,.76,1+t*.3],.05,DARK);b.box(-5.4,.85,1,.5,.35,.35,BLUE)})}
   if(n===0){deco(()=>{b.box(-2.6,.9,-4.6,3.4,1.1,.12,WOOD);for(const s of[-1,1])b.cyl(-2.6+s*1.4,-.3,-4.5,.08,.08,2.4,DARK,{seg:5})});say('UPDRAFT FLYING CLUB',-2.6,1.45,-4.68,Math.PI,3.1,.8,{fg:'#fff4df'})}
   if(n>=1){ // the hut
    b.push(-19,0,3);b.box(0,-.6,0,8,3.9,6,WOOD);b.roof(0,3.3,0,9.2,2,7.4,'#5d6b4a');deco(()=>{b.box(1.6,0,-3.04,1.2,2.3,.1,DARK);b.sph(2.05,1.1,-3.12,.07,GOLD,{seg:6});for(const x of[-2.4,-.4]){b.box(x,1.1,-3.04,1.25,1.15,.1,CREAM);b.em=-1.6;b.box(x,1.2,-3.09,1.05,.95,.06,'#ffe2a6');b.em=0;b.box(x,1.62,-3.13,1.05,.06,.05,CREAM);b.box(x,.85,-3.22,1.3,.25,.35,DARK);for(let i=0;i<5;i++)b.sph(x-.5+i*.25,1.16,-3.25,.13,['#e8452f','#ffd23f','#fff8ea'][i%3],{seg:6})}b.cyl(-2.8,3.6,1,.22,.22,2.3,'#4a4d52',{seg:8});b.box(1.6,-.2,-3.7,1.8,.25,1.2,WOOD)});b.pop();if(n<3){deco(()=>{b.box(-19,2.72,-.1,5.4,.8,.12,RED)});say('FLYING CLUB',-19,3.1,-.19,Math.PI,5,.7,{fg:'#fff4df'})}bench(-23.4,-2,Math.PI*.1)}

@@ -1,0 +1,18 @@
+// The title screen's round trip: tour.mjs [stops] [level] [out]. Every stop must come up, look right and clean up after itself.
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+const N=+(process.argv[2]||5),q=process.argv[3]||'low',out=process.argv[4]||'/tmp/tour',F=process.env.F||process.cwd()+'/dist/Updraft.html';
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--js-flags=--expose-gc','--enable-precise-memory-info']});const p=await b.newPage({viewport:{width:+(process.env.W||640),height:+(process.env.W||640)*.5625}});let bad=0;
+p.on('pageerror',e=>{bad++;console.log('PAGEERR',e.stack.slice(0,500))});p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|willReadFrequently/.test(m.text())){bad++;console.log(m.type(),m.text().slice(0,300))}});
+await p.goto('file://'+F);await p.waitForFunction(()=>window.GAME?.mode==='title',null,{timeout:80000});
+await p.evaluate(async q=>{const G=window.G=GAME;G.halt=true;G.save.opts.quality=q;G.gfx.setQuality(q);document.querySelectorAll('.splash').forEach(e=>e.remove());G.clk=(G.pt||0)+16;const F=G.gfx.frame.bind(G.gfx);window.draw=false;window.drawn=0;G.gfx.frame=(...a)=>{if(draw||G.tour.phase&&!window.quiet){drawn++;F(...a);G.gfx.r.getContext().finish()}};G.tour.ms=150;
+ // run until something is true; time on the clock, not on the wall
+ window.till=async(f,most=90,d=33.4)=>{const c0=G.clk;let k=0;while(!f()&&G.clk-c0<most*1000){G.clk+=d;G.frame(G.clk);if(++k%40===0)await new Promise(r=>setTimeout(r))}return (G.clk-c0)/1000}},q);if(out==='none')await p.evaluate(()=>{window.quiet=1});
+const seen={};const order=['marisol','nation','frost','mikazuki','ixkaan'];let i=0;
+for(let n=1;n<=N;n++){
+ const r=await p.evaluate(async()=>{const T=G.tour,from=G.w.id,c0=G.clk;let max=0,t0=performance.now();if(window.quiet){await till(()=>T.R.next?.ready);T.t=30}const j=await till(()=>T.phase);const wall=performance.now()-t0,air=G.fb.air.length;const e=[];const tm=async k=>{const t=performance.now();await till(()=>T.phase!==k,20);e.push(k+' '+Math.round(performance.now()-t))};await tm('swap');await tm('shade');await tm('settle');(window.WR||(window.WR=[])).push(new WeakRef(G.w));await new Promise(r=>setTimeout(r,60));gc();return {held:WR.filter(r=>r.deref()).length,at:Math.round(performance.now()/1000),from,to:G.w.id,tod:G.gfx.todName,secs:+j.toFixed(1),wall:Math.round(wall),air,e:e.join(', '),pic:document.querySelectorAll('.still').length,geo:G.gfx.r.info.memory.geometries,tex:G.gfx.r.info.memory.textures,prog:G.gfx.r.info.programs.length,heap:Math.round(performance.memory.usedJSHeapSize/1e6),kids:G.gfx.scene.children.length}});
+ console.log(JSON.stringify(r));(seen[r.to]||(seen[r.to]=[])).push(`${r.geo} shapes, ${r.tex} textures, ${r.prog} programs, ${r.heap} MB, ${r.held} islands held`);i=(i+1)%5;if(r.to!==order[i]){bad++;console.log('wrong island',r.to)}if(out!=='none'&&(r.secs>45||r.secs<20&&n>1)){bad++;console.log('odd timing')}
+ if(out!=="none"){await p.waitForTimeout(500);await p.screenshot({path:`${out}_${n}a.jpg`,type:'jpeg',quality:86})}await p.waitForTimeout(out==='none'?300:2900);
+ if(out!=='none'&&await p.evaluate(()=>document.querySelectorAll('.still').length)){bad++;console.log('old picture left behind')}
+ await p.evaluate(async()=>{await till(()=>false,3);draw=!window.quiet;await till(()=>false,.1);draw=false});if(out!=="none")await p.screenshot({path:`${out}_${n}b.jpg`,type:"jpeg",quality:86})}
+for(const k in seen)console.log(k,seen[k].join('  '));
+console.log(bad?'BAD '+bad:'ok');await b.close();process.exit(bad?1:0);

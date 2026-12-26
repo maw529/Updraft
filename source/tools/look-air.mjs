@@ -1,0 +1,10 @@
+// node air.mjs out "js" ["js"...]  each step: run js in the page (G in scope), then take a picture
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+const [out,...S]=process.argv.slice(2);const [W,H]=(process.env.S||'1280x720').split('x').map(Number);const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',"--js-flags=--max-old-space-size=3000"]});const p=await b.newPage({viewport:{width:W,height:H},reducedMotion:'reduce',hasTouch:!!process.env.T,isMobile:!!process.env.T});let bad=0;p.on('pageerror',e=>{bad++;console.log(e.stack.slice(0,900))});p.on('console',m=>m.type()==='error'&&console.log(m.text().slice(0,700)));
+await p.goto('file://'+(process.env.F||'/home/user/game/dist/Updraft.html'));await p.waitForFunction(()=>window.GAME?.mode==="title",null,{timeout:40000});
+await p.evaluate(q=>{const G=window.G=GAME;G.halt=true;G.gfx.setQuality(q);G.save.opts.quality=q;
+ // fly by script: n steps of 1/60 with the stick from f(t), drawing only the last
+ window.fly=(sec,f)=>{const n=Math.round(sec*60);const pl=G.inp.poll;for(let i=0;i<n;i++){const I={x:0,y:0,a:false,b:false,z:false,...(f?f(i/60):{})};G.step(1/60,I);G.li=I;G.fx.update(1/60);if(i%4===3){G.pv.update(G.m.v,4/60,G.fx,I,G.w,null);G.mv.update(4/60,G.fx,G.gfx.cam.position);G.flyCam(4/60)}G.toasts=G.toasts.filter(t=>(t.l-=1/60)>0);if(G.mode!=='fly')break}};
+ window.auto=()=>{const R=G.m.race,m={exports:0};return window.AP(R)}},process.env.Q||'medium');
+let n=0;for(const s of S){const t=Date.now();const r=await p.evaluate(async s=>{const r=await Function('G','return (async()=>{'+s+'})()')(GAME);if(GAME.mode!=="loading"&&!window.CAMX){GAME.acc=0;GAME.pt=0;GAME.frame(1000);GAME.frame(1016)}return r===undefined?GAME.mode:JSON.stringify(r)},s).catch(e=>{bad++;return 'ERR '+e.message.slice(0,600)});await p.screenshot({path:`${out}_${n}.jpg`,type:'jpeg',quality:86});console.log(n++,r,((Date.now()-t)/1000).toFixed(0)+'s')}
+await b.close();process.exit(bad?1:0)

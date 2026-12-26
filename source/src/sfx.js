@@ -20,8 +20,9 @@ const LOOPS={
   const res=(f,q)=>{const w=6.28318*f/sr,rr=Math.exp(-w/(2*q));return [2*rr*Math.cos(w),-rr*rr]};const A=res(118,3),B=res(262,4),C=res(690,5);for(let i=0;i<n;i++){const nz=(r()*2-1);l+=(nz-l)*.35;const e=ex[i]+Math.abs(ex[i])*l*.55;const a=e+A[0]*y1+A[1]*y2;y2=y1;y1=a;const b=e+B[0]*z1+B[1]*z2;z2=z1;z1=b;const d=e+C[0]*w1+C[1]*w2;w2=w1;w1=d;o[i]=Math.tanh(a*.045+b*.035+d*.022*(ch?1.15:.9)+e*.35)}return o}),
  // rotor blades slapping past, 6 a second at rate 1
  rotor:c=>loop(c,2,(r,n,sr)=>{const o=new Float32Array(n),T=sr/6;let l=0,m=0;for(let i=0;i<n;i++){const f=(i%T)/T,g=Math.exp(-Math.pow((f-.4)/.13,2))+.35*Math.exp(-Math.pow((f-.52)/.05,2));l+=((r()*2-1)-l)*.09;m+=(l-m)*.4;o[i]=m*g}return o}),
- jet:c=>loop(c,5,(r,n,sr)=>{const o=pink(r,n);let l=0,cr=0;const g=slow(r,n,sr,14);for(let i=0;i<n;i++){l+=((r()*2-1)-l)*.035;if(r()<.004)cr=(r()-.35)*1.6;cr*=.965;o[i]=Math.tanh(o[i]*.8+l*1.5*(.7+.5*g(i))+cr*.55)}return o}),
- whine:c=>loop(c,3,(r,n,sr)=>{const o=new Float32Array(n);let p=0,q=0;const g=slow(r,n,sr,3);for(let i=0;i<n;i++){const f=1480*(1+.006*g(i));p+=f/sr;q+=f*1.503/sr;o[i]=Math.sin(p*6.28318)*.6+Math.sin(q*6.28318)*.3+(r()*2-1)*.12}return o}),
+ // the jet pack: a warm, breathing rush without any steady tone. The body is low noise that flutters unevenly, the breath is the air over it
+ jet:c=>loop(c,13,(r,n,sr)=>{const o=new Float32Array(n),P=pink(r,n),A=6.28318/sr,k1=1-Math.exp(-A*105),k2=1-Math.exp(-A*640),k3=1-Math.exp(-A*820),h1=1-Math.exp(-A*150),br=slow(r,n,sr,.55),fl=slow(r,n,sr,9),f2=slow(r,n,sr,13.7),wd=slow(r,n,sr,2.3);let l=0,l2=0,a=0,b=0,h=0;for(let i=0;i<n;i++){const w=r()*2-1;l+=(w-l)*k1;l2+=(l-l2)*k1;a+=(P[i]-a)*k2;b+=(a-b)*k3;h+=(b-h)*h1;const e=(.74+.26*br(i))*(.80+.22*fl(i)*wd(i)+.10*f2(i));o[i]=Math.tanh(((b-h)*3.1+l2*5.2*(.7+.5*fl(i)))*e)}return o}),
+ breath:c=>loop(c,11,(r,n,sr)=>{const o=new Float32Array(n),A=6.28318/sr,g=slow(r,n,sr,.8),q=slow(r,n,sr,6);let a1=0,a2=0,h=0,h2=0;for(let i=0;i<n;i++){const w=r()*2-1,k=1-Math.exp(-A*(1300+900*g(i)));a1+=(w-a1)*k;a2+=(a1-a2)*k;h+=(a2-h)*.085;h2+=(a2-h-h2)*.055;o[i]=(a2-h-h2*.6)*(.55+.45*g(i))*(.82+.18*q(i))}return o}),
  // breakers: hiss swelling and drawing back over a low rumble
  surf:c=>loop(c,16,(r,n,sr,ch)=>{const o=pink(r,n),T=n/3;let l=0,h=0;for(let i=0;i<n;i++){const f=((i/T+ch*.13)%1),e=f<.22?Math.pow(f/.22,2.2):Math.exp(-(f-.22)*4.2);const w=r()*2-1;h+=(w-h)*(.18+.5*e);l+=(w-l)*.02;o[i]=h*e*.6+l*(.35+.7*e)+o[i]*.09}return o}),
  leaves:c=>loop(c,9,(r,n,sr)=>{const o=new Float32Array(n),g=slow(r,n,sr,.6),k=slow(r,n,sr,11);let a=0,b=0;for(let i=0;i<n;i++){const w=r()*2-1;a+=(w-a)*.5;b+=(a-b)*.08;o[i]=(a-b)*(.2+.8*g(i)*g(i))*(.6+.6*k(i))}return o}),
@@ -39,9 +40,20 @@ export function sfxFlight(A,s){const c=A.c,t=c.currentTime,L=A.loop,set=(k,v,f,r
  const on=s.on?1:0,w=clamp((s.speed||0)/45),e=s.eng,j=s.jet||0,amb=on*(1-.6*w);
  set('air',on*(.03+w*w*.75),350+w*w*7500,.75+w*.6);set('buffet',on*w*w*.8,900,.8+w*.7);set('sail',s.kind==='glider'||s.kind==='diver'||s.kind==='bird'?on*clamp(w*1.3-.12)*.3:0,500+w*3800,.7+w*.8);
  set('engine',e!==undefined&&on?.075+.12*e:0,500+e*5200,(.62+.95*(e||0)));set('rotor',e!==undefined&&on?clamp((s.rpm??1))*.26:0,420+w*500,.7+.7*(s.rpm??1));
- set('jet',on*Math.pow(j,.7)*.62,500+j*6500,.8+j*.35);set('whine',on*j*.045,9000,.7+j*.5);
+ jetSound(A,on*j,set);
  set('rain',on*Math.pow(s.rainS||0,.7)*.6,2200+(s.rainS||0)*9000);set('howl',on*(s.windS||0)*.72,700+(s.windS||0)*3600,.85+(s.windS||0)*.3);
  set('surf',on*(s.surf||0)*.36*(1-.4*w),1200+(s.surf||0)*7000);set('leaves',amb*(s.trees||0)*.3,6500);set('falls',on*(s.falls||0)*.45,500+(s.falls||0)*6000)}
+// The jet pack's level: it opens with a soft whoomp, settles back while the jet is held so that a long climb stays easy on the ears, wanders a little, and lets go with a sigh
+function jetSound(A,j,set){const t=A.c.currentTime,J=A.jetS||(A.jetS={t,j:0,held:0,lit:-9,m:0}),dt=clamp(t-J.t,0,.1);J.t=t;J.held+=((j>.3?1:0)-J.held)*(1-Math.exp(-dt/(j>.3?1.1:.7)));J.m=Math.max(j,J.m-dt*2.2);
+ if(j>J.j+.16&&t-J.lit>.28){J.lit=t;jetPuff(A,.05+.13*(j-J.j)*(.4+j),true)}else if(j<.12&&J.j>=.12&&J.m>.3&&t-J.lit>.2)jetPuff(A,.03+.06*J.m,false);J.j=j;
+ const wa=Math.sin(t*.71)*.5+Math.sin(t*1.63+1)*.3+Math.sin(t*2.9+2)*.2,ease=1-.42*J.held;
+ set('jet',Math.pow(j,.62)*.60*ease*(1+.10*wa),330+j*j*1450*(1+.22*wa)*(1-.25*J.held),.70+.34*j+.02*wa);set('breath',Math.pow(j,1.7)*.15*ease*(1-.18*wa),1500+j*2600*(1-.3*J.held),.82+.2*j)}
+let PUFF=null;function jetPuff(A,v,open){const c=A.c,t=c.currentTime+.004;if(!PUFF||PUFF.sampleRate!==c.sampleRate){const n=c.sampleRate*.9|0,r=rng(77),p=pink(r,n);PUFF=c.createBuffer(1,n,c.sampleRate);PUFF.getChannelData(0).set(p)}
+ const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=PUFF;s.playbackRate.value=.85+.3*Math.random();f.type='lowpass';f.Q.value=.4;const q=f.frequency,a=g.gain;
+ if(open){q.setValueAtTime(260,t);q.exponentialRampToValueAtTime(1500,t+.07);q.exponentialRampToValueAtTime(300,t+.45);a.setValueAtTime(0,t);a.linearRampToValueAtTime(v*2.6,t+.05);a.exponentialRampToValueAtTime(.001,t+.5);
+  const o=c.createOscillator(),h=c.createGain();o.frequency.setValueAtTime(92,t);o.frequency.exponentialRampToValueAtTime(48,t+.22);h.gain.setValueAtTime(0,t);h.gain.linearRampToValueAtTime(v*.8,t+.02);h.gain.exponentialRampToValueAtTime(.001,t+.26);o.connect(h);h.connect(A.sfx);o.start(t);o.stop(t+.3)}
+ else{q.setValueAtTime(1300,t);q.exponentialRampToValueAtTime(260,t+.4);a.setValueAtTime(0,t);a.linearRampToValueAtTime(v*1.8,t+.03);a.exponentialRampToValueAtTime(.001,t+.45)}
+ s.connect(f);f.connect(g);g.connect(A.sfx);if(A.sfxRev)g.connect(A.sfxRev);s.start(t);s.stop(t+.6)}
 // play the recordings for an event; returns how loud the drawn version should still be
 export function sfxLayer(A,k,a){const l=LAY[k];if(!l)return 1;let n=0;for(const [f,v,r,d] of l){const b=A.smp?.[f];if(!b)continue;n++;const c=A.c,s=c.createBufferSource();s.buffer=b;s.playbackRate.value=r*(.94+.12*Math.random());const g=c.createGain();g.gain.value=v*(k==='land'?clamp(.35+a/8):k==='drip'?a:1);s.connect(g);g.connect(A.sfx);g.connect(A.sfxRev);s.start(c.currentTime+.005+d)}return n?THIN[k]||1:1}
 // thunder that arrives late and duller the further off the strike was

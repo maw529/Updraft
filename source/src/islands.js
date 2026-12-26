@@ -1,13 +1,15 @@
 import {carveRoads} from './roads.js';
 // Island definitions: pure height functions, layout and palettes. No rendering code here.
-import {clamp,lerp,ss,hyp,noise,fbm,ridge,polyDist,smoothLine,segDist,D2R} from './util.js';
+import {clamp,lerp,ss,hyp,noise,fbm,ridge,polyDist,smoothLine,segDist,D2R,flatTo,mix3} from './util.js';
+import {MORE} from './isles.js';
 
-const flatTo=(h,x,z,f)=>{ // f:[x,z,r,h,blend, (hx,hz,len) optional capsule]
-  const d=f.to?segDist(x,z,f.p[0],f.p[1],f.to[0],f.to[1]):hyp(x-f.p[0],z-f.p[1]);
-  if(d>f.r+f.b)return h; return lerp(f.h,h,ss(f.r,f.r+f.b,d));};
 const carve=(h,d,w,bed,bank)=>{ // river valley: bed width w, rising over bank
   if(d>w+bank)return h; const t=ss(w,w+bank,d); return Math.min(h,lerp(bed,Math.max(h,bed),t));};
 
+// a sea cliff for a cave to open in: m = [x, z, direction into the land (x, z), height]. Deep water stands right in front of it
+const cliff=(h,x,z,m)=>{const a=x-m[0],b=z-m[1],u=a*m[2]+b*m[3],v=Math.abs(a*m[3]-b*m[2]);if(u<-150||u>150||v>150)return h;const n=noise(x*.031+4,z*.031)*7+noise(x*.09,z*.09+8)*2.5,q=u+n-v*v*.0035;
+  h=Math.min(h,lerp(h,-9,ss(3,-5,q)*ss(74,36,v+n)*ss(-150,-90,u)));
+  return Math.max(h,lerp(h,(m[4]+n*1.3+Math.max(0,u)*.25)*ss(-1,11,q),ss(96,44,v+n)*ss(150,80,u)*ss(-3,1,q)));};
 // ------------------------------------------------------------------ ISLA MARISOL
 const M={id:'marisol',name:'Isla Marisol',tag:'Resort island',size:4096,seed:11,
  blurb:'White beaches, a sleepy volcano, a castle on the hill and a funfair that never quite closes.',
@@ -74,7 +76,8 @@ const K={id:'mikazuki',name:'Mikazuki',tag:'Crescent island',size:4096,seed:37,
  flats:[{p:[-1118,777],to:[-1042,343],r:50,h:14,b:150},{p:[-330,-1120],r:80,h:150,b:120},{p:[620,-950],r:130,h:52,b:130},{p:[1130,120],r:60,h:110,b:110},{p:[1110,56],r:20,h:110,b:38},{p:[-1180,-260],r:60,h:46,b:90},{p:[80,240],r:55,h:12,b:60},{p:[760,1130],r:30,h:24,b:60},{p:[-930,-800],r:36,h:120,b:100},{p:[260,-1010],r:36,h:95,b:80}],
  roads:[[[-1040,340],[-1090,60],[-1160,-200],[-1100,-520],[-940,-760],[-640,-1000],[-360,-1080]],[[-360,-1080],[-40,-1090],[260,-1040],[600,-960],[900,-640],[1060,-260],[1120,80]],[[1120,140],[1100,420],[960,720],[800,1080]]],
  // cave: spline through the northern ridge, sea level floor
- tunnel:{r:19,pts:smoothLine([[-520,9,-420],[-600,9,-560],[-700,11,-680],[-690,16,-830],[-560,20,-900],[-470,14,-1010],[-560,10,-1130],[-700,9,-1230],[-790,9,-1400]],7)},
+ tunnel:{r:19,cave:{halls:[[.36,.05,7],[.62,.07,10]],sky:[]},pts:smoothLine([[-520,9,-420],[-600,9,-560],[-700,11,-680],[-690,16,-830],[-560,20,-900],[-470,14,-1010],[-560,10,-1130],[-700,9,-1230],[-790,9,-1400]],7)},
+ _mouth:[[-594,-551,-.56,-.83,44],[-716,-1253,.6,.8,42]],
  height(x,z){
   const w=fbm(x*.0013+51,z*.0013+17,4);
   const r=hyp(x,z+60)+w*190, a=Math.atan2(x,z+60); // a=0 toward +z (south)
@@ -90,7 +93,8 @@ const K={id:'mikazuki',name:'Mikazuki',tag:'Crescent island',size:4096,seed:37,
   const t3=60-hyp(x-560,z+120)+w*40; if(t3>-80)h=Math.max(h,t3*.6);
   // cave mouths open to the water
   h=carve(h,segDist(x,z,-430,-260,-520,-420),30,-8,60);
-  h=carve(h,segDist(x,z,-790,-1400,-860,-1700),32,-8,60);
+  h=carve(h,segDist(x,z,-740,-1300,-860,-1700),32,-8,60);
+  for(const m of K._mouth)h=cliff(h,x,z,m);
   for(const f of K.flats)h=flatTo(h,x,z,f);
   return h;},
  color(h,s,x,z,n){let c; if(h<2.4)c=[.82,.74,.62]; else{c=mix3([.4,.52,.24],[.62,.62,.28],.5+.5*n); if(h<6)c=mix3([.82,.74,.62],c,ss(2.4,6,h));
@@ -154,7 +158,7 @@ const X={id:'ixkaan',name:'Isla Ixkaan',tag:'Lost jungle island',size:4096,seed:
  flats:[{p:[340,907],to:[780,813],r:50,h:14,b:130},{p:[60,-150],r:205,h:33,b:110},{p:[-262,296],r:44,h:45,b:60},{p:[-150,392],r:40,h:45,b:60},{p:[-880,190],r:92,h:28,b:80},{p:[1120,470],r:122,h:11,b:90},{p:[1236,-330],r:52,h:29,b:30},{p:[330,120],r:32,h:38,b:70},{p:[1210,-110],r:34,h:3.4,b:40}],
  roads:[[[780,780],[930,640],[1080,540]],[[560,800],[430,520],[420,330],[250,120],[120,20]],[[1120,370],[1140,60],[1180,-230]],[[120,20],[-150,180],[-210,330]]],
  // the sunken river: from the wall of the great cenote to the sea
- tunnel:{r:19,glyph:true,pts:smoothLine([[338,9,-588],[402,9,-690],[474,10,-790],[440,13,-900],[500,13,-1000],[606,10,-1078],[690,9,-1180],[756,9,-1310]],7)},
+ tunnel:{r:19,glyph:true,cave:{halls:[[.34,.07,7],[.74,.06,5]],sky:[.52],plain:1,a:[.55,.50,.39],b:[.42,.35,.25]},pts:smoothLine([[338,9,-588],[402,9,-690],[474,10,-790],[440,13,-900],[500,13,-1000],[606,10,-1078],[690,9,-1180],[756,9,-1310]],7)},
  _isl:[[1620,120,60],[1560,-560,46],[-1640,700,80],[930,1560,70]],
  _riv:smoothLine([[-640,-705],[-540,-540],[-455,-350],[-530,-130],[-450,80],[-600,300],[-520,520],[-340,700],[-240,860],[-190,1060],[-130,1300],[-40,1800]],7),
  _cen:[[360,-620,50],[480,210,30],[-640,560,34]],
@@ -174,6 +178,7 @@ const X={id:'ixkaan',name:'Isla Ixkaan',tag:'Lost jungle island',size:4096,seed:
   h=carve(h,polyDist(x,z,X._riv),17,-5,64);
   const lg=hyp((x+280)*.82,z-830)+w*70+noise(x*.012,z*.012)*26;if(lg<330){const y=Math.max(-5.5,-2.2-(210-lg)*.05);h=Math.min(h,lerp(y,Math.max(h,y),ss(196,322,lg)))}
   h=carve(h,Math.min(segDist(x,z,722,-1240,800,-1560),segDist(x,z,681,-1168,722,-1240)),27,-9,40);
+  h=cliff(h,x,z,[650,-1126,-.65,.76,40]);
   for(const c of X._cen){const q=hyp(x-c[0],z-c[1])+noise(x*.06,z*.06)*4;if(q<c[2]+9)h=Math.min(h,lerp(-15,h,ss(c[2]-3,c[2]+8,q)))}
   return h;},
  color(h,s,x,z,n){let c;if(h<2.6)c=[.965,.93,.83];else{c=mix3([.2,.36,.13],[.36,.49,.18],.5+.5*n);if(h<5.5)c=mix3([.95,.91,.78],c,ss(2.6,5.5,h));
@@ -188,15 +193,20 @@ const X={id:'ixkaan',name:'Isla Ixkaan',tag:'Lost jungle island',size:4096,seed:
 };
 X._tun=X.tunnel.pts.map(p=>[p[0],p[2]]);
  {const P=X.tunnel.pts,in_=p=>X.height(p[0],p[2])>p[1]+X.tunnel.r+4;X.tunnel.pts=P.slice(Math.max(0,P.findIndex(in_)-1),P.findLastIndex(in_)+2)}
-function mix3(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+// what the shaders need to know about each: rock colour and layers, sea colours, height of the swell
+const LOOKS={marisol:{rockC:[.26,.205,.15,.5],rockL:[4,5],swell:.8,sea:['#0a3f60','#35aaa6'],cars:28},frost:{rockC:[.15,.16,.18,.4],rockL:[5,6],swell:1.1,sea:['#0e4054','#4a9c9a'],aurora:1,cloud:820,cars:22},mikazuki:{rockC:[.19,.17,.145,.55],rockL:[6,5],swell:.72,sea:['#0b3a50','#3f9f90'],cars:26},nation:{rockC:[.42,.2,.12,.75],rockL:[5,4],swell:.95,sea:['#0d3850','#3a948c'],cars:64},ixkaan:{rockC:[.2,.19,.14,.5],rockL:[5,4],swell:.62,sea:['#06506e','#37c2b8'],cars:20}};
 export const ISLANDS={marisol:M,frost:F,mikazuki:K,nation:N,ixkaan:X};
+for(const k in LOOKS)Object.assign(ISLANDS[k],LOOKS[k]);
+// every part of the sea that can be flown over, the five islands of the flight school first
+export const REGIONS={...ISLANDS,...MORE};
 
 export const GRID=768;
 // runways are levelled last, so no neighbouring slope or plateau can spread over the tarmac
 function levelRunway(hf){const R=hf.def.runway,a=R.hdg*D2R,s=Math.sin(a),c=-Math.cos(a),n=GRID+1,m=hf.cell*1.5+6;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*hf.cell-hf.half-R.p[0],z=j*hf.cell-hf.half-R.p[1];if(x*x+z*z>16e4)continue;const u=Math.max(0,Math.abs(x*s+z*c)-R.len/2-m),v=Math.max(0,Math.abs(-x*c+z*s)-R.w/2-m),d=hyp(u,v);if(d<44){const k=j*n+i;hf.H[k]=lerp(R.h,hf.H[k],ss(0,44,d))}}}
 export class HeightField{
- constructor(def){this.def=def;this.size=def.size;this.half=def.size/2;this.n=GRID;this.cell=def.size/GRID;const n=GRID+1;const H=this.H=new Float32Array(n*n);
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*this.cell-this.half,z=j*this.cell-this.half;let h=def.height(x,z);const e=Math.max(Math.abs(x),Math.abs(z))/this.half;if(e>.9)h=lerp(h,-46,ss(.9,.99,e));H[j*n+i]=h}carveRoads(this);levelRunway(this)}
+ constructor(def,later){this.def=def;this.size=def.size;this.half=def.size/2;this.n=GRID;this.cell=def.size/GRID;const n=GRID+1;this.H=new Float32Array(n*n);if(!later)for(const _ of this.grow());}
+ // worked out a few rows at a time, so an island can take shape while another is being flown over
+ *grow(){const def=this.def,n=GRID+1,H=this.H;for(let j=0;j<n;j++){if(j%6===5)yield;for(let i=0;i<n;i++){const x=i*this.cell-this.half,z=j*this.cell-this.half;let h=def.height(x,z);const e=Math.max(Math.abs(x),Math.abs(z))/this.half;if(e>.9)h=lerp(h,-46,ss(.9,.99,e));H[j*n+i]=h}}yield;carveRoads(this);yield;levelRunway(this)}
  at(x,z){const n=GRID+1,u=(x+this.half)/this.cell,v=(z+this.half)/this.cell;if(u<0||v<0||u>=GRID||v>=GRID)return -46;const i=u|0,j=v|0,a=u-i,b=v-j,H=this.H,k=j*n+i;
   const h00=H[k],h10=H[k+1],h01=H[k+n],h11=H[k+n+1];return a+b<=1?h00+(h10-h00)*a+(h01-h00)*b:h11+(h01-h11)*(1-a)+(h10-h11)*(1-b)}
  normal(x,z,o){const e=this.cell*.6,a=this.at(x-e,z),b=this.at(x+e,z),c=this.at(x,z-e),d=this.at(x,z+e);const nx=a-b,ny=2*e,nz=c-d,l=1/Math.sqrt(nx*nx+ny*ny+nz*nz);o.x=nx*l;o.y=ny*l;o.z=nz*l;return o}

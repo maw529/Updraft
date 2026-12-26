@@ -1,5 +1,6 @@
 // The Jet Pack and the gyrocopter, built like the real things: moulded shells, welded tubes, hoses, bolts and controls.
 import * as THREE from 'three';
+import {Jet} from './jet.js';
 import {B} from './build.js';
 import {propMat,propMatDS} from './gfx.js';
 import {TAU} from './util.js';
@@ -58,10 +59,7 @@ export function beltModel(pilot,L){const g=new THREE.Group(),c=paints(L);pilot.g
  spun(b,'#9c958b',0,.36,Z-.005,[[.0001,0],[.036,.0],[.038,.004],[.038,.014],[.032,.016],[.032,.072],[.040,.074],[.040,.086],[.030,.09],[.012,.10],[.0001,.10]],26);for(let i=0;i<8;i++)bolt(b,Math.cos(i*TAU/8)*.036,.4475,Z-.005+Math.sin(i*TAU/8)*.036,.0045);
  for(const y of[.03,.30])b.box(0,y,.165,.24,.022,.012,'#7c8287');for(const s of[-1,1])b.beam([s*.05,-.03,.168],[s*.05,.36,.168],.009,'#7c8287',{seg:8});
  b.mt=GLOSS;b.box(0,.10,Z+.107,.085,.05,.003,'#e4e1d6');b.box(0,.133,Z+.1075,.085,.012,.0035,'#a3201c');t.add(b.mesh(propMat));
- // exhaust: a bright core inside a longer, fainter plume, both fading out along their length
- const fade=(r,l,rgb)=>{const k=new THREE.CylinderGeometry(r,r*.35,l,14,8,true).translate(0,-l/2,0),p=k.attributes.position,C=[];for(let i=0;i<p.count;i++){const q=-p.getY(i)/l,d=.62+.38*Math.cos(q*26),f=(1-q)**1.7*d;C.push(rgb[0]*f,rgb[1]*f,rgb[2]*f)}k.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return k};
- const flames=[-1,1].map(s=>{const m=()=>new THREE.MeshBasicMaterial({color:'#ffffff',vertexColors:true,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});const f=new THREE.Mesh(fade(.040,1,[.55,.75,1.25]),m());f.add(new THREE.Mesh(fade(.022,.62,[1.7,1.55,1.4]),m()));f.position.set(s*.44,.185,Z-.055);t.add(f);return f});
- g.userData={kind:'belt',pilot,flames,off:.92};return g}
+ g.userData={kind:'belt',pilot,jet:new Jet(t,[-1,1].map(s=>[s*.44,.180,Z-.055])),off:.92};return g}
 // a padded plate with rounded corners, facing back (+z)
 function plate(w,h,d,r){const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);const e=new THREE.ExtrudeGeometry(s,{depth:d*.4,bevelEnabled:true,bevelThickness:d*.3,bevelSize:d*.3,bevelSegments:4,curveSegments:8});e.translate(0,0,-d*.2);return e}
 // ------------------------------------------------------------------ gyrocopter

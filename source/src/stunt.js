@@ -12,6 +12,8 @@ export class Stunt extends Base{
  constructor(w,o){super(w,o);this.kind='stunt';this.off=1.3;this.thr=o.air?.85:0;this.va=o.air?(o.spd||48):0;this.gam=0;this.rpm=1;this.sink=0;this.inf=true;this.dR=this.dP=0;this.free=false;this.camH=this.h;this.ovr=0;this.boost=0;this.draft=0;if(!o.air){this.grounded=true;this.started=true}this.aim(this.h,0);this.v={x:this.f.x*this.va,y:0,z:this.f.z*this.va}}
  // point the nose along a heading, wings level
  aim(h,p){const c=Math.cos(p);this.f={x:Math.sin(h)*c,y:Math.sin(p),z:-Math.cos(h)*c};this.u={x:-Math.sin(h)*Math.sin(p),y:c,z:Math.cos(h)*Math.sin(p)};this.read()}
+ // take the attitude from heading, pitch and bank
+ level(){const b=this.bank;this.aim(this.h,this.pitch);spin(this.u,this.f,b);this.read();this.camH=this.h}
  // put back in the air after a knock
  place(p,h,spd=48){this.p={x:p.x,y:p.y,z:p.z};this.h=h;this.crashed=this.grounded=false;this.spin=0;this.wet=false;this.sx=this.sy=0;this.va=spd;this.thr=.85;this.sink=0;this.aim(h,0);this.camH=h;this.ovr=0;this.v={x:this.f.x*spd,y:0,z:this.f.z*spd}}
  // heading, pitch and bank, the way the picture, the dials and the recorder want them

@@ -1,3 +1,4 @@
+# after this one: python3 tools/human/armpit.py human.bin ../../assets/human.bin (raises the armpits, bakes the arm weights)
 from export import *;import pickle,gzip
 from scipy.spatial import ConvexHull
 Gm=pickle.load(open('garm.pkl','rb'));B=[k for k in range(len(F)) if G[k]=='body'];out={};bufs=[];off=0
@@ -30,6 +31,10 @@ def part(name,Q,ex=None,W_=None,uv=None,morph=True,pos=None,sm=0):
 # head, down to the collarbones
 hq=np.load('headq.npy');uh,_=part('head',hq,sm=1)
 for k,d in FACE.items():put('head.'+k,q(dl(d[uh]*.1)))
+# faces of their own for the six pilots and the five racers
+import cast
+WHO={k:cast.make(k,raw=True) for k in(*cast.PILOT,'osprey','magpie','drake','lark','rook')}
+for k,(s,D,_) in WHO.items():put('head.id_'+k,np.round(D[uh]*[-1,1,-1]*SC/4).astype(int)*4)
 pt=np.zeros((N0,2));hf={tuple(F[k]):k for k in B};iu=(.638,.996,.142,.822);cnt=np.zeros(N0)
 isl=np.zeros(N0,bool)
 for qd in hq:
@@ -46,6 +51,9 @@ for s in 'mf':
     e=[]
     for n in('helper-l-eye','helper-r-eye'):
         i=np.unique([F[k] for k in range(len(F)) if G[k]==n]);p=loc(P0[s][i],s);c=(p.min(0)+p.max(0))/2;e.append(dict(c=c.round(5).tolist(),r=float(np.ptp(p,0).max()/2),d={k:(dl(d[i]*.1).mean(0)).round(5).tolist() for k,d in {**FACE,**BUILD[s]}.items() if k not in('blink','smile','focus')}))
+    for k,(s1,_,m) in WHO.items():
+        if s1==s:
+            for i in(0,1):e[i]['d']['id_'+k]=(m[i]*[-1,1,-1]).round(5).tolist()
     eye[s]=e
 out['eye']=eye
 lq=[F[k] for k in range(len(F)) if 'eyelash' in G[k]];Wl=np.zeros_like(W);Wl[:,3]=1;ul,ql=part('lash',lq,W_=Wl)
@@ -54,6 +62,7 @@ lu=np.zeros((N0,2))
 for k in range(len(F)):
     if 'eyelash' in G[k]:
         for v,t in zip(F[k],FT[k]):lu[v]=UV[t]
+for k,(s,D,_) in WHO.items():put('lash.id_'+k,q(D[ul]*[-1,1,-1]))
 a=lu[ul];print('lash uv',a.min(0),a.max(0),len(ul));put('lash.uv',np.round(a*16000).astype(int))
 print({n:(lu[np.unique([F[k] for k in range(len(F)) if G[k]==n])].min(0).round(3).tolist(),lu[np.unique([F[k] for k in range(len(F)) if G[k]==n])].max(0).round(3).tolist()) for n in sorted(gn) if 'eyelash' in n})
 # forearms for rolled sleeves
@@ -95,14 +104,18 @@ def curl(P,ang,spread=1):
         c=np.mean([(np.r_[fb[f,2][0],1]@M[f,1].T)[:3] for f in(2,3,4,5)]+[(np.r_[fb[f,3][1],1]@M[f,3].T)[:3] for f in(2,3,4,5)]+[fb[f,1][0] for f in(2,3,4,5)],0);info.append((c,ac,al,pn,wr))
     return X,info
 grip={}
-pose={'relax':((14,14,10),(22,26,16)),'grip':((34,30,34),(62,84,48))}
+pose={'relax':((14,14,10),(22,26,16)),'grip':((34,30,34),(62,84,48)),'open':((-6,2,2),(-3,5,4))}
 Wh=W;pos={}
 for n,(th,fi) in pose.items():
     pp={}
     for s in 'mf':
         X,info=curl(P0[s],(th,fi));pp[s]=X
         if n=='grip':grip[s]=[dict(c=loc(c,s).round(4).tolist(),ax=(a*[-1,1,-1]).round(4).tolist(),al=(l*[-1,1,-1]).round(4).tolist(),pn=(m*[-1,1,-1]).round(4).tolist()) for c,a,l,m,w in info]
-    part('hand_'+n,HQ,pos=pp);pos[n]=pp
+    pos[n]=pp
+    if n!='open':part('hand_'+n,HQ,pos=pp);continue
+    u,_=compact(np.asarray(HQ))  # same points as the relaxed hand: only the way there is kept
+    for s in 'mf':put(f'hand_relax.{s}.open',q(dl((pp[s]-pos['relax'][s])[u])))
+    for s in 'mf':put(f'hand_relax.{s}.fist',q(dl((pos['grip'][s]-pos['relax'][s])[u])))
 out['grip']=grip
 # boots, grown from the shape of the foot
 def boot(s):

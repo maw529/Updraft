@@ -30,12 +30,13 @@ export class Flybys{
   let len=0,q=p0;for(let i=1;i<=16;i++){const n=this.at(p0,p1,p2,i/16);len+=n.distanceTo(q);q=n}c.pv.g.visible=true;c.pv.trails.forEach(t=>{t.clear();t.m.visible=true});this.air.push({c,p0,p1,p2,len,s:0,v:{kind:c.kind,p:{x:0,y:0,z:0},v:{x:0,y:0,z:0},speed:c.sp,va:c.sp,h:0,pitch:0,bank:0,grounded:false,crashed:false,off:1,thr:c.kind==='belt'?11:.85,hover:0,rpm:1,flap:.8,phase:0,state:'fly',spin:0,walk:0,flare:0,h0:0},b:0,wob:Math.random()*9});return true}
  at(a,b,c,t){const u=1-t;return new THREE.Vector3(a.x*u*u+2*b.x*u*t+c.x*t*t,a.y*u*u+2*b.y*u*t+c.y*t*t,a.z*u*u+2*b.z*u*t+c.z*t*t)}
  step(dt,cam,world){this.t+=dt;if((this.build-=dt)<=0){this.build=.7;this.make()}
-  if(!this.air.length||this.air.length<2&&Math.random()<dt*.03)if((this.next-=dt)<=0)this.next=this.launch(cam,world)?R(2,5):.4;
+  if(!this.hold)if(!this.air.length||this.air.length<2&&Math.random()<dt*.03)if((this.next-=dt)<=0)this.next=this.launch(cam,world)?R(2,5):.4;
   for(const a of this.air){a.s+=a.c.sp*dt;const t=a.s/a.len,v=a.v;const p=this.at(a.p0,a.p1,a.p2,Math.min(t,1)),q=t<.98?this.at(a.p0,a.p1,a.p2,t+.02).sub(p).normalize():a.p2.clone().sub(a.p1).normalize(),T=this.t+a.wob;
    // past the end of the path it flies straight on, and only leaves once it and its trail are out of the picture
    if(t>1)p.addScaledVector(q,a.s-a.len);p.y+=Math.sin(T*1.1)*.25*Math.min(1,t*6);if(t>.6&&!this.inView(cam,a.c.kind,p)&&!this.trailInView(cam,a.c.pv)){this.hide(a.c.pv);a.end=1;continue}const h=Math.atan2(q.x,-q.z),turn=a.h===undefined?0:wrapPi(h-a.h)/Math.max(dt,.001);a.h=h;a.b=lerp(a.b,clamp(turn*1.6,-.7,.7),1-Math.exp(-3*dt));
    v.h=h;v.p.x=p.x;v.p.y=p.y;v.p.z=p.z;v.v.x=q.x*a.c.sp;v.v.y=q.y*a.c.sp;v.v.z=q.z*a.c.sp;const up=Math.asin(clamp(q.y,-1,1));v.pitch=v.kind==='belt'?-.38+Math.sin(T*.9)*.06:up;v.bank=v.kind==='shell'?a.s*.16:a.b+Math.sin(T*.8)*.07;v.phase+=dt*5.5;v.thr=v.kind==='belt'?10+3*Math.sin(T*2):.85;a.c.pv.update(v,dt,this.fx,{x:0,y:0},world,null);a.c.pv.blob.visible=false;
    if(v.kind==='shell'&&a.c.pv.cannon)a.c.pv.cannon.visible=false}
   this.air=this.air.filter(a=>!a.end)}
+ clear(){for(const a of this.air)this.hide(a.c.pv);this.air=[]}
  dispose(){this.cast.forEach(c=>c.pv.dispose());this.cast=[];this.air=[]}
 }

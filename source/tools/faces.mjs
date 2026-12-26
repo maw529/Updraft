@@ -1,0 +1,28 @@
+// Portraits of the story's cast, photographed with the game's own pilot models.
+// node tools/faces.mjs <dev build of the game> <cast.json from tools/human/cast.py> [who...]    PX size, MOOD 0..2 (all without it), OUT folder
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';import {execSync} from 'child_process';import fs from 'fs';
+const OUT=process.env.OUT||'/tmp/faces',tmp=`/tmp/cast_out_${process.pid}.mjs`;
+execSync(`npx esbuild tools/cast.mjs --bundle --platform=node --format=esm --loader:.webp=empty --loader:.mp3=empty --loader:.bin=empty --outfile=${tmp} --log-level=warning`);
+const list=JSON.parse(execSync('node '+tmp).toString());fs.unlinkSync(tmp);fs.mkdirSync(OUT,{recursive:true});const FACE=JSON.parse(fs.readFileSync(process.argv[3])),PX=+(process.env.PX||640);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:PX,height:PX},reducedMotion:'reduce'});p.on('pageerror',e=>console.log(e.stack.slice(0,500)));p.on('console',m=>m.type()==='error'&&console.log(m.text().slice(0,900)));
+await p.goto('file://'+process.argv[2]);await p.waitForFunction(()=>window.GAME?.mode==='title',null,{timeout:60000});
+await p.evaluate(()=>{const G=window.G=GAME;G.halt=true;G.gfx.setQuality('high');G.save.opts.quality='high';G.ui.style.opacity=0;G.save.opts.all=true;G.mode='menu';G.creator('face');G.ui.style.opacity=0;G.hud.clear();G.toast=()=>{};
+ const S=G.gfx.scene,cam=G.gfx.cam,T=cam.position.constructor,Col=G.gfx.sun.color.constructor,keep=new Set([G.gfx.sun,G.gfx.sun.target,G.gfx.hemi]);
+ const f=s=>new Float32Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),cv=document.createElement('canvas');cv.width=cv.height=256;const x2=cv.getContext('2d');
+ // a small photo studio: a warm key light from one side, a cool fill, and a painted backdrop in the person's own colour
+ // S.background as a picture: always behind everything, never lit
+ const back=c=>{const K=new Col(c.bg),o={};K.getHSL(o);const h=(l,k=1)=>'#'+new Col().setHSL(o.h,Math.min(.55,o.s*k),l).getHexString(),g=x2.createRadialGradient(128+(c.turn>0?-1:1)*34,92,4,128,124,176);g.addColorStop(0,h(.80,.5));g.addColorStop(.45,h(.60,.62));g.addColorStop(1,h(.34,.75));x2.fillStyle=g;x2.fillRect(0,0,256,256);const t=new S.environment.constructor(cv);t.colorSpace='srgb';t.generateMipmaps=false;t.minFilter=1006;t.needsUpdate=true;return t};
+ const base={...G.gfx.tod};
+ window.shoot=(c,q)=>{const Pilot=G.cr.constructor;if(window.cur)S.remove(window.cur.g);if(!c.rex){const P=window.cur=new Pilot({id:c.like,like:c.like,look:c.look},{lod:1,face:{head:f(q.head),lash:f(q.lash),eyes:q.eyes,age:c.age}});P.set({...G.testPose.stand,smile:0},1,100);S.add(P.g);P.g.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true})}
+  if(c.rex){const X=G.testRex();window.cur={g:X};S.add(X);X.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});const k=.0165;X.scale.setScalar(k);const D=X.userData;D.jw.rotation.x=[-.10,-.42,-.02][c.mood];D.hd.rotation.x=[-.04,.16,-.26][c.mood];D.hd.rotation.z=[0,.10,-.10][c.mood]}const P=window.cur,y=420,x=-4000,z=4000,A=c.view,sd=c.turn>0?1:-1,deg=180/Math.PI;for(const o of S.children)o.visible=keep.has(o)||o===P.g;
+  G.gfx.light({...base,el:34,az:180+(-A)*deg+180+sd*44,sun:new Col('#fff0dd'),si:3.1,amb:.95,hs:new Col('#cfdcec'),hg:new Col('#a58f7c'),fog:0,exp:1.0,csh:0,night:0,glow:new Col('#000')},'studio');
+  if(G.gfx.bloom)G.gfx.bloom.enabled=false;const u=G.gfx.grade.uniforms;u.uVig.value=0;u.uSunS.value.z=0;G.gfx.sunBlocked=true;G.gfx.sunV=0;
+  if(!window.bd){let mb,bm;P.g.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh&&!mb)mb=m});S.traverse(m=>{if(m.material?.type==='MeshBasicMaterial'&&!m.material.onBeforeCompile.toString().includes('replace'))bm??=m.material});
+   const gq=new mb.geometry.constructor(),At=S.environment.constructor,BA=mb.geometry.attributes.position.constructor;gq.setAttribute('position',new BA(new Float32Array([-1.7,-1.7,0,1.7,-1.7,0,1.7,1.7,0,-1.7,1.7,0]),3));gq.setAttribute('uv',new BA(new Float32Array([0,0,1,0,1,1,0,1]),2));gq.setIndex([0,1,2,0,2,3]);const mt=bm?bm.clone():null;if(!mt)throw Error('no plain material');mt.map=null;mt.vertexColors=false;mt.color.set('#fff');mt.transparent=false;mt.opacity=1;mt.fog=false;mt.side=2;mt.blending=1;mt.depthWrite=true;mt.alphaMap=null;mt.alphaTest=0;window.bd=new mb.constructor(gq,mt);S.add(bd);keep.add(bd);bd.visible=true;bd.frustumCulled=false}
+  bd.material.map=back(c);bd.material.needsUpdate=true;bd.position.set(x+Math.sin(A)*1.3,y+1.55,z+Math.cos(A)*1.3);bd.rotation.y=A;bd.castShadow=bd.receiveShadow=false;
+  P.g.position.set(x,y,z);P.g.rotation.y=A+c.turn;if(!c.rex){P.parts.neck.rotation.set(-.02,-c.turn*.4,c.tilt||0,'YXZ');P.face.morphTargetInfluences.fill(0)}P.eu?.uGz.value.set(c.turn*.55,0);P.g.updateMatrixWorld(true);
+  const h=c.rex?20.6*.0165:P.parts.head.getWorldPosition(new T()).y-y+.052;cam.up.set(0,1,0);cam.fov=15.6;cam.zoom=1;cam.updateProjectionMatrix();cam.position.set(x-Math.sin(A)*1.62,y+h+.0,z-Math.cos(A)*1.62);cam.lookAt(x,y+h-.022,z);window.prep?.(G,P,c);for(let i=0;i<2;i++)G.gfx.frame(.03,new T(x,y+h,z),3)}});
+if(process.env.PREP)await p.evaluate(process.env.PREP);
+const only=process.argv.slice(4),Ms=process.env.MOOD?process.env.MOOD.split(',').map(Number):[0,1,2];
+for(const c of list){if(only.length&&!only.includes(c.id))continue;c.view=2.6;c.bg??='#8899aa';for(const m of Ms){await p.evaluate(([c,q])=>shoot(c,q,0),[{...c,mood:m,...(c.rex?{turn:.75}:{})},FACE[c.id]?.[m]]);await p.screenshot({path:`${OUT}/${c.id}_${m}.png`})}console.log(c.id)}
+await b.close();
