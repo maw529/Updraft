@@ -1,0 +1,3 @@
+// flies straight through every named opening and checks that it counts
+import {World} from '../src/world.js';import {Tricks} from '../src/tricks.js';import {Stunt} from '../src/stunt.js';
+for(const id of['marisol','frost','mikazuki','nation','ixkaan']){const w=new World(id);await w.build();const G=new Tricks(w,{p:{x:0,y:0,z:0}}).gates;for(const g of G){const h=g.h*Math.PI/180,v=new Stunt(w,{p:[g.x-Math.sin(h)*70,g.y,g.z+Math.cos(h)*70],hdg:g.h,air:true,spd:62}),t=new Tricks(w,v);let o=[];for(let k=0;k<2.1;k+=1/60){v.step(1/60,{x:0,y:0,a:true});t.step(1/60);for(const e of t.ev.splice(0))o.push(e.n)}console.log(id,g.n,o.includes(g.n)?'counts':'MISSED',v.crashed?'crashed':'',o.join())}}

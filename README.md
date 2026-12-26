@@ -1,8 +1,10 @@
 # Updraft
 
-A flying game for your browser, in the spirit of the classic flight school games. Take a hang glider, jet pack, gyrocopter or seaplane over five islands, earn your badges, or just explore.
+A flying game for your browser, in the spirit of the classic flight school games. Take a hang glider, jet pack, gyrocopter, seaplane or stunt plane over five islands, earn your badges, race your rivals, or just explore.
 
 ![A hang glider over Isla Marisol](docs/glider.jpg)
+
+![An air race through a river canyon against five rival biplanes](docs/air-race.jpg)
 
 ![Sunset light, clear shallows and breaking waves](docs/light-and-ocean.jpg)
 
@@ -24,6 +26,8 @@ The whole game is that one file, about 10 MB. There is nothing to install, and y
 ## What's in it
 
 - **Flight school:** tests for the hang glider, jet pack, gyrocopter and seaplane, each scored out of 100
+- **Air races:** five courses against five rivals, and three championships
+- **Stunts:** loops, rolls and combos with smoke trails, and a 90 second stunt show on each island
 - **Bonus games:** skydiving, cannonball and spring boots
 - **Free flight:** any island, at any hour, with golden feathers and secrets to find
 - **Today's flight:** a new course every day
@@ -37,14 +41,18 @@ The whole game is that one file, about 10 MB. There is nothing to install, and y
 | Steer | WASD or arrow keys | Left stick |
 | Main action (throttle up, strong jet, flare, flap) | Space | A |
 | Second action (throttle down, weak jet, brake) | Shift | B |
-| Special (hover, missile, drop water, camera) | F | Right trigger |
+| Special (hover, missile, drop water, camera, hold to roll) | F | Right trigger |
 | Change view | V | Y |
 | Photo mode | P | D-pad up |
 | Restart | R | Back |
 | Pause | Esc | Start |
 | Show the frame rate (also in Settings) | ` | |
 
+In the stunt plane, hold F or the right trigger and push sideways to roll freely, and pull all the way back to loop.
+
 The game shows the controls for each vehicle as you fly. On a touch screen, a stick and buttons appear by themselves.
+
+![The stunt plane about to fly under a red suspension bridge](docs/stunt-plane-bridge.jpg)
 
 ![Touch controls and the main menu](docs/touch-controls.jpg)
 

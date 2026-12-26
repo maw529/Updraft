@@ -1,0 +1,2 @@
+import {World} from '../src/world.js';import {MISSIONS} from '../src/missions.js';import {Mission} from '../src/mission.js';import {PILOTS} from '../src/look.js';
+for(const [id,ms] of[['ixkaan',null],['mikazuki',null]]){const w=new World(id);await w.build();console.log(id,JSON.stringify((w.def._cen||[])));for(const m of MISSIONS.filter(m=>m.isle===id&&m.rings)){const q=new Mission(m,w,PILOTS[2]);if(q.rings.some(r=>w.inTunnel({x:r.p[0],y:r.p[1],z:r.p[2]})))console.log(m.id,m.v,q.rings.map(r=>r.p.map(Math.round)+'r'+r.r).join(' | '))}}

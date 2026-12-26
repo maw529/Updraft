@@ -1,3 +1,4 @@
+import {buildAqueduct} from './aqueduct.js';
 import {roadsOf} from './roads.js';
 import {ixkaan} from './ixkaan.js';
 import {groundMat} from './gfx.js';
@@ -77,6 +78,7 @@ export function robotFace(b,s,p,x,y,z){// granite pilot head
  const g='#c3a88f',g2='#b2967e';b.push(x,y,z,0,0,0,s);b.sph(0,0,0,1,g,{sx:.86,sy:1.12,sz:.8,seg:20});b.sph(0,-.06,.82,.17,g,{sy:1.5,sz:1.25});b.sph(0,.5,.0,1,g2,{sx:.92,sy:.72,sz:.88,seg:20});for(const q of[-1,1]){b.tor(q*.32,.16,.74,.24,.07,g2,{seg:18,tseg:6,ry:q*.3});b.sph(q*.32,.16,.7,.2,'#917763',{sz:.6});b.sph(q*.5,-.25,.52,.22,g)}b.box(0,-.5,.62,.5,.1,.2,'#917763',{rx:.1});b.sph(0,-.74,.5,.26,g,{sx:1.3});if(p===1)for(let i=-3;i<=3;i++)b.sph(i*.2,-.72+Math.abs(i)*.07,.5-Math.abs(i)*.09,.2,g2);if(p===2)for(let i=-4;i<=4;i++)b.sph(Math.sin(i*.45)*.95,-.35,Math.cos(i*.45)*.2,.22,g2,{sy:1.8});if(p===3)b.sph(0,.95,0,.3,g2,{sx:1.6,sy:.7});b.pop()}
 // ---------------------------------------------------------------- ISLA MARISOL
 function marisol(w){w.yards=[];const r=rng(3),S=w.def.spots,y=(x,z)=>w.hf.at(x,z);
+ buildAqueduct(w,B);
  {// castle
   const [x,z]=S.castle,b=new B(w),h=y(x,z),st='#c9bda6',st2='#c4b8a4',rf='#4d5d6c';b.push(x,h,z,.35);const T=(X,Z,R,H,c=rf)=>{b.cyl(X,-3,Z,R*1.06,R,H+3,st,{seg:24,win:3});b.cyl(X,H,Z,R*1.2,R*1.2,1.8,st2,{seg:24});for(let k=0;k<12;k++){const a=k/12*TAU;b.box(X+Math.cos(a)*R*1.14,H+1.8,Z+Math.sin(a)*R*1.14,R*.24,1.1,.7,st2,{ry:-a+Math.PI/2,col:false})}for(let k=0;k<16;k++){const a=k/16*TAU;b.box(X+Math.cos(a)*R*1.08,H-1.1,Z+Math.sin(a)*R*1.08,R*.10,1.15,R*.20,st2,{ry:-a,col:false})}b.cyl(X,H*.52,Z,R*1.045,R*1.045,.45,st2,{seg:24,col:false});b.mt=14;b.lathe(X,H+1.7,Z,[[R*1.10,0],[R*.93,R*.30],[R*.72,R*.78],[R*.40,R*1.62],[R*.05,R*2.58],[.02,R*2.66]],c,{seg:32});b.mt=-2;b.cyl(X,H+1.6+R*2.6,Z,.12,.05,2.6,'#6b6a62',{seg:8,col:false});b.sph(X,H+2.4+R*2.6,Z,.3,'#a58a4e',{seg:10});b.mt=17};b.mt=17;
   for(const [X,Z] of[[-38,-32],[38,-32],[-38,32],[38,32]])T(X,Z,6,20);for(const s of[-1,1]){b.box(0,-3,s*32,76,15,4,st);b.box(s*38,-3,0,4,15,64,st);for(let i=-8;i<=8;i++){b.box(i*4,12,s*33.4,2,1.8,1,st2,{col:false});b.box(s*39.4,12,i*3.4,1,1.8,1.8,st2,{col:false})}}

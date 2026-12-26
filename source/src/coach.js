@@ -1,5 +1,5 @@
 // One remark from the vehicle's instructor after each test, about whatever cost the most points.
-const WHO={glider:'Marlow',belt:'Juno',gyro:'Baxter',plane:'Odile',shell:'The gun crew',diver:'The jump crew',hopper:'The spring crew'};
+const WHO={glider:'Marlow',belt:'Juno',gyro:'Baxter',plane:'Odile',stunt:'Zelda',shell:'The gun crew',diver:'The jump crew',hopper:'The spring crew'};
 const SAY={
  glider:{obj:['Plan the whole line before the first turn. Height you waste early is height you miss later.','Use the thermals to buy height, then come back for what you missed.'],
   Photos:['Fill the frame and keep the subject in the middle. Closer is nearly always better.'],Timing:['Fly the clock, not the view. Circle near the strip for the last half minute.'],Altitude:['Stay in the middle of the lift. If the climb slows, tighten the turn.'],

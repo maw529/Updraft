@@ -4,9 +4,9 @@ import {PlayerView} from './view.js';
 import {PILOTS} from './look.js';
 import {clamp,lerp,wrapPi,TAU} from './util.js';
 // speed in m/s, distance from the camera, how much the path may climb
-const CAST=[['glider',9,[13,21],-.05],['belt',7,[8.5,14],.04],['gyro',11,[11,20],.02],['bird',8,[9,15],.03],['plane',14,[14,24],.02],['glider',10,[20,32],-.05],['shell',13,[13,20],0],['belt',7.5,[10,16],.12]];
+const CAST=[['glider',9,[13,21],-.05],['belt',7,[8.5,14],.04],['gyro',11,[11,20],.02],['bird',8,[9,15],.03],['plane',14,[14,24],.02],['glider',10,[20,32],-.05],['shell',13,[13,20],0],['stunt',17,[13,22],.03],['belt',7.5,[10,16],.12]];
 // radius of the ball that holds each vehicle
-const SIZE={glider:6.2,belt:2.6,gyro:5,plane:7,bird:3.4,shell:2.2};
+const SIZE={stunt:6,glider:6.2,belt:2.6,gyro:5,plane:7,bird:3.4,shell:2.2};
 const FR=new THREE.Frustum(),PM=new THREE.Matrix4(),BALL=new THREE.Sphere();
 const R=(a,b)=>a+Math.random()*(b-a);
 export class Flybys{

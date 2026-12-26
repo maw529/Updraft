@@ -1,7 +1,11 @@
 // Mission runtime: objectives, scoring and events. Headless-safe; the view reads its arrays.
 import {clamp,lerp,ss,hyp,rng,TAU,D2R,wrapPi,damp,noise} from './util.js';
-import {VEH} from './vehicles.js';
+import {VEH,addRide} from './vehicles.js';
+import {Stunt} from './stunt.js';
+import {Race,autopilot} from './race.js';
+import {Tricks} from './tricks.js';
 import {CLASSES} from './missions.js';
+addRide('stunt',Stunt);
 const D3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 export class Mission{
  constructor(def,w,pilot,o={}){this.d=def;this.w=w;this.pilot=pilot;this.t=0;this.ev=[];this.state='play';this.dmg=0;this.items=[];this.shots=[];this.rocks=[];this.endT=0;this.free=!!def.free;
@@ -12,7 +16,7 @@ export class Mission{
   if(def.goalPad){const p=def.goalPad.p;this.goalPad={x:p[0],z:p[1],y:g(...p),r:def.goalPad.r}}
   // vehicle
   let s=def.start;if(def.cannon){let p=def.cannon.p;if(p==='rushFoot')p=[w.def.spots.rushmore[0],w.def.spots.rushmore[1]+128];this.cannon={x:p[0],y:g(...p),z:p[1],hdg:def.cannon.hdg};s={p:[p[0],g(...p),p[1]],hdg:def.cannon.hdg}}
-  const V=VEH[def.v];const off={glider:1.62,belt:.92,gyro:1.05,bird:.95,diver:.95,hopper:1.55,shell:0,plane:1.6}[def.v];let y=s.p[1];if(y===null)y=w.ground(s.p[0],s.p[2],1e4).y+off;
+  const V=VEH[def.v];const off={glider:1.62,belt:.92,gyro:1.05,bird:.95,diver:.95,hopper:1.55,shell:0,plane:1.6,stunt:1.3}[def.v];let y=s.p[1];if(y===null)y=w.ground(s.p[0],s.p[2],1e4).y+off;
   this.v=new V(w,{p:[s.p[0],y,s.p[2]],hdg:s.hdg||0,air:s.air,spd:s.spd,pilot,fuel:def.fuel||1,tank:def.tank,inf:this.free||!!def.ball});if(def.fuelStart)this.v.fuel=def.fuelStart;if(def.v==='belt'&&!s.air)this.v.grounded=true;
   this.rings=def.rings?def.rings(w):[];this.rings.forEach((r,i)=>{r.i=i;r.on=!r.hidden;r.done=false;r.t=0;
    if(!w.inTunnel?.({x:r.p[0],y:r.p[1],z:r.p[2]}))for(let k=0;k<30;k++){let bad=false;for(let a=0;a<12&&!bad;a++){const q=a/12*TAU,c=Math.cos(q)*r.r;if(w.solids.hit(r.p[0]+Math.cos(r.h)*c,r.p[1]+Math.sin(q)*r.r,r.p[2]+Math.sin(r.h)*c,.6))bad=true}if(!bad)break;r.p[1]+=4}});this.nRing=this.rings.filter(r=>r.kind!=='t').length;
@@ -25,7 +29,8 @@ export class Mission{
   this.dips=(def.dips?def.dips(w):[]).map((p,i)=>({x:p[0],z:p[1],y:0,r:p[2]||26,done:false,i}));this.fires=(def.fires?def.fires(w):[]).map((p,i)=>({x:p[0],z:p[1],y:g(p[0],p[1]),r:p[2]||22,out:false,i}));this.drops=[];
   if(def.boards){this.boards=def.boards(w).map(p=>({x:p[0],y:def.abs?p[1]:g(p[0],p[2])+p[1],z:p[2],r:10,mv:p[3]||0,x0:p[0],z0:p[2],best:0,done:false}));this.boards.forEach(b=>{b.h=Math.atan2(b.x-this.cannon.x,-(b.z-this.cannon.z))});this.bi=0;this.left=def.shots;this.aimAt()}
   if(def.forms){this.forms=def.forms.map((n,i)=>({n,i,held:0,done:false}));this.fi=0;this.mkForm()}
-  this.maxAlt=0;this.reached=false;this.airT=0;this.started=false}
+  this.maxAlt=0;this.reached=false;this.airT=0;this.started=false;
+  if(def.race)this.race=new Race(w,this,{cup:def.cup||0,seed:def.seed});else if(this.free&&!['hopper','diver','shell'].includes(def.v)){this.tricks=new Tricks(w,this.v,{show:!!def.show});if(def.show)this.show={t:def.show,left:def.show}}}
  emit(t,d={}){this.ev.push({t,...d})}
  mkB(b){return {x:b.p[0],y:b.p[1],z:b.p[2],y0:b.p[1],r:b.r,c:b.c,split:b.split,bob:b.bob,pop:false,vx:b.vx||0,vy:b.vy||0,vz:b.vz||0,live:b.live||0,phase:b.p[0]*.7}}
  aimAt(){}
@@ -35,8 +40,10 @@ export class Mission{
  stepForms(dt){const f=this.forms[this.fi];if(!f)return;f.t+=dt;f.y-=50*dt;f.rot+=dt*.12;f.cx+=Math.sin(f.t*.5)*1.2*dt;const s=this.slotPos(f,f.slot),v=this.v;const d=D3(s,v.p);f.d=d;const need=1.6+this.d.c*.5;if(d<2.6){f.held+=dt;if(!f.in){f.in=1;this.emit('slot')}}else{f.held=Math.max(0,f.held-dt*.5);f.in=0}if(f.held>need){f.done=true;this.emit('formed',{i:this.fi});this.fi++;if(this.fi<this.forms.length)this.mkForm()}
   else if(f.y<1150||f.y-v.p.y>260||f.t>22){this.emit('formlost');this.fi++;if(this.fi<this.forms.length&&v.p.y>1700)this.mkForm();else this.fi=this.forms.length}}
  // ---------------------------------------------------------------- main step
- step(dt,i){this.t+=dt;const v=this.v,p0={x:v.p.x,y:v.p.y,z:v.p.z};
-  if(this.state!=='play'){this.endT+=dt;if(v.crashed)this.tumble(dt);else v.step(dt,{x:0,y:0,a:v.kind==='belt'&&!v.grounded&&this.state==='done',b:v.kind==='gyro'||v.kind==='plane'});this.stepWorld(dt);return}
+ // an air race has its own rules; before the start and after the finish the plane is flown for you
+ stepRace(dt,i){const R=this.race,v=this.v;if(R.phase!=='count'){if(v.crashed)this.tumble(dt);else v.step(dt,R.phase==='done'?autopilot(R):i);this.events()}R.step(dt);this.stepWorld(dt)}
+ step(dt,i){this.t+=dt;if(this.race)return this.stepRace(dt,i);const v=this.v,p0={x:v.p.x,y:v.p.y,z:v.p.z};
+  if(this.state!=='play'){if(v.crashed)this.tricks?.step(dt);if(this.show&&this.state==='crash')this.show.t-=dt;this.endT+=dt;if(v.crashed)this.tumble(dt);else if(this.show)v.step(dt,{x:0,y:0,a:true});else v.step(dt,{x:0,y:0,a:v.kind==='belt'&&!v.grounded&&this.state==='done',b:['gyro','plane','stunt'].includes(v.kind)});this.stepWorld(dt);return}
   v.step(dt,i);if(!v.grounded){this.airT+=dt;this.started=true}this.maxAlt=Math.max(this.maxAlt,v.p.y);const p=v.p;
   if(this.w.hot&&D3(p,this.w.hot)<this.w.hot.r)v.crash('fire',9);
   // rings
@@ -67,7 +74,7 @@ export class Mission{
   const agl=p.y-v.off;if(this.d.reach&&!this.reached&&agl>=this.d.reach){this.reached=true;this.emit('reach')}
   if(this.d.dieAt&&this.t>this.d.dieAt&&!this.died){this.died=true;this.w.thermals.forEach(t=>t.off=true);this.emit('thermdie')}
   if(this.d.hold&&!this.h30&&this.t>this.d.hold-30){this.h30=1;this.emit('note',{m:'Thirty seconds to go. Set up your approach.'})}
-  this.events();
+  this.events();if(this.tricks){this.tricks.step(dt);if(this.show){this.show.t-=dt;if(this.show.t<=0&&this.state==='play'){this.tricks.bank();this.state='done';this.emit('showend')}}}
   if(this.goalPad&&v.grounded!==undefined){const q=this.goalPad;if(p.y-v.off<q.y+1.2&&hyp(p.x-q.x,p.z-q.z)<q.r&&v.sq>.8){this.accD=hyp(p.x-q.x,p.z-q.z);this.finish()}}
  }
  events(){const v=this.v;for(const e of v.ev.splice(0)){this.emit(e.t,e);if(e.t==='crash'){if(this.free){this.state='crash'}else{this.state='crash';this.why=e.why}}if(e.t==='bump')this.dmg+=e.s>8?3:1;

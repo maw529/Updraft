@@ -1,7 +1,7 @@
 // Mission catalogue. Course points are [x, alt, z]; alt is above ground/sea when agl is set.
 import {hyp,ss,lerp,TAU,D2R} from './util.js';
 export const CLASSES=['Beginner','Class A','Class B','Pilot'];
-export const VNAME={glider:'Hang glider',belt:'Jet Pack',gyro:'Gyrocopter',diver:'Skydiving',hopper:'Spring boots',shell:'Cannonball',bird:'Bird suit',plane:'Seaplane'};
+export const VNAME={glider:'Hang glider',belt:'Jet Pack',gyro:'Gyrocopter',diver:'Skydiving',hopper:'Spring boots',shell:'Cannonball',bird:'Bird suit',plane:'Seaplane',stunt:'Stunt plane'};
 // the vehicles with classes and badges of their own
 export const SCHOOL=['glider','belt','gyro','plane'],BADGES=SCHOOL.length*4;
 const gy=(w,x,z)=>Math.max(0,w.hf.at(x,z));

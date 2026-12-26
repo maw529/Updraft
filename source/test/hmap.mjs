@@ -1,0 +1,1 @@
+import {World} from '../src/world.js';const [id,x0,x1,z0,z1,st]=process.argv.slice(2).map((v,i)=>i?+v:v);const w=new World(id);await w.build();let o='      ';for(let x=x0;x<=x1;x+=st)o+=String(x).padStart(6);console.log(o);for(let z=z0;z<=z1;z+=st){o=String(z).padStart(6);for(let x=x0;x<=x1;x+=st)o+=String(Math.round(w.hf.at(x,z))).padStart(6);console.log(o)}

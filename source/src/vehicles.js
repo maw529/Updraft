@@ -2,7 +2,7 @@
 import {clamp,lerp,damp,ss,wrapPi,D2R,TAU,hyp} from './util.js';
 const G=9.81;
 const V3=(x=0,y=0,z=0)=>({x,y,z});
-class Base{
+export class Base{
  constructor(w,o){this.w=w;this.pilot=o.pilot||{w:1,st:[3,3,3]};this.p=V3(...o.p);this.v=V3();this.h=(o.hdg||0)*D2R;this.pitch=0;this.bank=0;this.t=0;this.grounded=false;this.crashed=false;this.ev=[];this.fuel=1;this.fuelCap=o.fuel||1;this.air=0;this.mode='';this.sx=0;this.sy=0;this.impact=0}
  emit(t,d={}){this.ev.push({t,...d})}
  get speed(){return Math.hypot(this.v.x,this.v.y,this.v.z)}
@@ -176,3 +176,5 @@ export class Shell extends Base{ // human cannonball
  fire(){const m=this.muzzle(),e=this.aim.el,s=this.v0;this.p=m.p;this.v=V3(Math.sin(m.h)*Math.cos(e)*s,Math.sin(e)*s,-Math.cos(m.h)*Math.cos(e)*s);this.state='fly';this.t=0;this.emit('fire')}
 }
 export const VEH={glider:Glider,belt:Belt,gyro:Gyro,bird:Bird,diver:Diver,hopper:Hopper,shell:Shell,plane:Plane};
+// the stunt plane lives in its own file and builds on Base, so it signs itself in
+export const addRide=(k,c)=>{VEH[k]=c};

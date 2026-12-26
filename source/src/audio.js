@@ -19,6 +19,8 @@ export const SONGS={
   mel:'D5:1 F5:1 G5:.5 F5:1.5 | B4:1 D5:.5 F5:1.5 D5:1 | Eb5:1 G5:1 Bb5:.5 G5:1.5 | F5:1 Eb5:.5 C5:1.5 r:1 | D5:.5 F5:.5 Bb5:1 G5:.5 F5:1.5 | D5:1 F5:.5 Ab5:1.5 G5:1 | G5:.5 Eb5:.5 C5:1 Eb5:1 G5:1 | F5:2 r:2 | G5:1 Bb5:1 D6:1 Bb5:1 | G5:1 E5:.5 Db5:1.5 r:1 | F5:1 Bb5:1 D6:.5 Bb5:1.5 | G5:1 F5:.5 D5:1.5 B4:1 | E5:1 G5:1 Bb5:.5 A5:1.5 | G5:1 F5:.5 Eb5:.5 D5:1 C5:1 | Bb4:3 r:1 | r:4'},
  plane:{t:'Harbour Hop',bpm:116,style:'bossa',lead:'flute',ch:['Gmaj9','Em7','Am9','D13','Bm7','E7b9','Am9','D13','Cmaj9','Cm6','Bm7','E7','Am7','D13','G69','D13'],
   mel:'D5:1 B4:.5 D5:.5 F#5:1.5 E5:.5 | G5:1.5 F#5:.5 E5:1 B4:1 | C5:1 E5:.5 G5:1.5 F#5:1 | E5:1.5 D5:.5 B4:1 r:1 | D5:.5 F#5:.5 A5:1.5 G5:.5 F#5:1 | G#5:1 F5:.5 D5:1.5 B4:1 | C5:.5 E5:.5 B5:1.5 A5:.5 G5:1 | F#5:2 E5:1 r:1 | E5:1 G5:.5 B5:1.5 D6:1 | C6:1.5 A5:.5 Eb5:2 | D5:1 F#5:.5 A5:1.5 F#5:1 | G#5:1.5 E5:.5 D5:1 B4:1 | C5:.5 E5:.5 G5:1 A5:1 G5:1 | F#5:1 E5:.5 D5:1.5 C5:1 | B4:1 D5:.5 G5:2.5 | r:4'},
+ stunt:{t:'Barnstormer Rag',bpm:152,style:'swing',lead:'vibes',ch:['Eb6','C7','Fm7','Bb7','Eb6','C7','Fm7','Bb7','Ab6','Adim7','Eb6','C7','F9','Bb13','Eb6','Bb7'],
+  mel:'G5:.5 Bb5:.5 Eb6:1 Bb5:.5 G5:1.5 | E5:.5 G5:.5 Bb5:1 G5:1 E5:1 | F5:.5 Ab5:.5 C6:1.5 Ab5:.5 F5:1 | D5:.5 F5:.5 Ab5:1 G5:.5 F5:1.5 | G5:.5 Bb5:.5 Eb6:1 F6:.5 Eb6:1.5 | E6:1 C6:.5 Bb5:1.5 G5:1 | Ab5:.5 G5:.5 F5:1 C5:1 F5:1 | G5:1.5 F5:.5 D5:1 r:1 | C6:1 Eb6:.5 C6:1.5 Ab5:1 | A5:1 C6:.5 Eb6:1.5 r:1 | Bb5:.5 G5:.5 Eb5:1 G5:.5 Bb5:1.5 | C6:1 Bb5:.5 G5:1.5 E5:1 | A5:.5 C6:.5 Eb6:1 D6:1 C6:1 | Bb5:.5 Ab5:.5 G5:1 F5:1 D5:1 | Eb5:1.5 G5:.5 Eb6:1 r:1 | r:4'},
  bird:{t:'Feather Weather',bpm:68,style:'ballad',lead:'sax',ch:['Ebmaj9','Dm7b5|G7b9','Cm9','Bbm9|Eb13','Abmaj9','Abm6','Gm7','C7b9','Fm9','Bb13','Gm7','C7','Fm9','Bb13|Bb7b9','Eb69','Bb13'],
   mel:'G4:1 Bb4:1 D5:1.5 F5:.5 | F5:1.5 D5:.5 Ab4:1 G4:1 | Eb5:3 D5:.5 C5:.5 | Db5:2 C5:1 G4:1 | C5:1 Eb5:1 G5:1.5 Bb5:.5 | Ab5:1 F5:.5 Eb5:.5 B4:2 | D5:2 F5:1 Bb4:1 | E5:1.5 Db5:.5 Bb4:2 | Ab4:1 C5:1 Eb5:1 G5:1 | F5:1.5 D5:.5 C5:1 Bb4:1 | Bb4:1 D5:1 F5:1 A5:1 | G5:1.5 E5:.5 D5:1 C5:1 | Ab5:1.5 G5:.5 F5:1 Eb5:1 | D5:1 C5:1 B4:1 D5:1 | Eb5:4 | r:4'},
  shell:{t:'Powder Keg Parade',bpm:116,style:'march',lead:'vibes',ch:['C6','C6','G7','G7','G7','G7','C6','C6','C7','C7','F6','F6','Dm7','G7','C6','G7'],
@@ -101,6 +103,7 @@ export class Audio{
    case 'cannon':this.noise(t,1.1,1600,.3,1.5,'lowpass',S,.002,80);this.tone(120,t,.7,.7,'sine',28);break;
    case 'thud':this.noise(t,.25,300,.7,1,'lowpass',S);this.tone(130,t,.2,.4,'sine',45);break;
    case 'ball':this.tone(180+a*8,t,.22,.3,'sine',90);this.noise(t,.06,900,.8,.3,'bandpass',S);break;
+   case 'trick':{const n=70+sc[Math.min(10,a)];B(n,0,.13,.5);B(n+4,.05,.10,.5);this.noise(t,.16,1800,.7,.10,'bandpass',S,.04,4200);break}
    case 'pad':B(72,0,.17);B(76,.08,.15);break;
    case 'roar':for(const d of[0,.02])this.tone(150+d*600,t,1.1,.28,'sawtooth',52,.6);this.noise(t,1,500,1.4,.7,'bandpass',S,.1,180);for(let i=0;i<7;i++)this.noise(t+i*.09,.03,2400,4,.25,'bandpass',S);break;
    // places you can hear before you see them; a = loudness 0..1

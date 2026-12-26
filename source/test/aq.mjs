@@ -1,0 +1,1 @@
+import {World} from '../src/world.js';import {AQ} from '../src/aqueduct.js';const w=new World('marisol');await w.build();for(const x of AQ.x)console.log(x,'road',w.roadDist(x,AQ.z).toFixed(1),'ground',w.hf.at(x,AQ.z).toFixed(1));
