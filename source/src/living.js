@@ -9,7 +9,7 @@ import {RIVALS} from './race.js';
 import {CALLS,PARCELS} from './script.js';
 import {CAST} from './story.js';
 import {Leader} from './leader.js';
-import {makeRival,moveRival,dropRival,hoop,beam} from './storyview.js';
+import {makeRival,moveRival,dropRival,restRival,hoop,beam} from './storyview.js';
 import {REGIONS} from './islands.js';
 import {org,AT} from './realm.js';
 import {Save} from './extras.js';
@@ -30,8 +30,10 @@ export const livingPart={
  get good(){return this.save.good||(this.save.good={n:0})},
  goodN(){return this.save.good?.n||0},
  lifeStart(){this.lifeEnd();if(freeSky(this)&&this.save.opts.calls!==false)this.hp={wait:24+R()*14,ev:null,q:[],cur:null,last:[]}},
+ // whoever may call is drawn up before take-off and kept, because making a plane or a person in mid-air shows as a hitch
+ lifeKit(){if(this.kit||this.save.opts.calls===false)return;const s=this.gfx.scene,g=new THREE.Group(),boat=dinghy(),R2=RIVALS.filter(r=>SAY.race.ask[r.id]).sort(()=>R()-.5).slice(0,2);g.visible=false;g.add(boat,ring());s.add(g);this.kit={g,boat,n:0,riv:R2.map(q=>{const o=makeRival(q.id,null,s);restRival(o);return o})}},
  lifeEnd(){const h=this.hp;if(h?.ev)this.lifeDrop();this.hp=null},
- lifeDrop(){const e=this.hp?.ev;if(!e)return;this.gfx.scene.remove(e.g);e.g.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});if(e.riv)dropRival(e.riv,this.gfx.scene);this.hp.ev=null},
+ lifeDrop(){const e=this.hp?.ev;if(!e)return;const K=this.kit;if(K&&e.d===K.boat)K.g.add(e.d);this.gfx.scene.remove(e.g);e.g.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});if(e.riv)K?.riv.includes(e.riv)?restRival(e.riv):dropRival(e.riv,this.gfx.scene);this.hp.ev=null},
  // the pilot changes to another ride: a race is off, and the spring boots can't answer a call from up high
  lifeRide(v){const h=this.hp,e=h?.ev;if(!e||e.over)return;if(v==='hopper'){this.lifeDrop();h.wait=14}else if(e.kind==='race')this.lifeGone(SAY.race.gone)},
  // the crossing moves the origin: everything that hangs in the sky moves with it
@@ -44,13 +46,13 @@ export const livingPart={
   const spot=(a,b,ok)=>{for(let i=0;i<70;i++){const t=v.h+(R()-.5)*(1.2+i*.09),d=lerp(a,b,R())*reach*(i>45?1.6:1),x=v.p.x+Math.sin(t)*d,z=v.p.z-Math.cos(t)*d;if(Math.abs(x)<w.def.size*.49&&Math.abs(z)<w.def.size*.49&&ok(x,z))return [x,z]}return null};
   const wet=(x,z)=>{for(let i=0;i<8;i++){const a=i/8*TAU;if(w.hf.at(x+Math.cos(a)*16,z+Math.sin(a)*16)>-2.4)return false}return w.hf.at(x,z)<-3&&!w.solids.hit(x,1,z,12)},air=(x,z)=>{const y=Math.max(0,w.hf.at(x,z));return y<v.p.y+140&&!w.solids.hit(x,y+34,z,26)&&!w.inTunnel?.({x,y,z})},hy=(x,z,k=34)=>Math.max(0,w.hf.at(x,z))+k,low=v.kind==='hopper'?9:34;
   const g=new THREE.Group();
-  if(kind==='rescue'){const p=spot(450,1100,wet);if(!p)return false;const d=dinghy();g.add(d);e={x:p[0],z:p[1],y:0,d,life:230};this.say(who,by(SAY.rescue.ask,who),'w')}
+  if(kind==='rescue'){const p=spot(450,1100,wet);if(!p)return false;const d=this.kit?.boat||dinghy();g.add(d);e={x:p[0],z:p[1],y:0,d,life:230};this.say(who,by(SAY.rescue.ask,who),'w')}
   else if(kind==='parcel'){const a=spot(320,650,air);if(!a)return false;let b=null;for(let i=0;i<60&&!b;i++){const t=R()*TAU,d=lerp(600,1300,R())*reach,x=a[0]+Math.cos(t)*d,z=a[1]+Math.sin(t)*d;if(Math.abs(x)<w.def.size*.47&&Math.abs(z)<w.def.size*.47&&air(x,z))b=[x,z]}if(!b)return false;const s=[a,b].map(p=>({x:p[0],z:p[1],y:hy(p[0],p[1],low)}));const H=s.map(p=>{const o=new THREE.Group(),q=hoop(11),c=hoop(10.2);c.rotation.x=Math.PI/2;o.add(q,c);const l=beam(3,60,'#ffd9a0');l.position.y=-30;o.add(l);o.position.set(p.x,p.y,p.z);o.visible=false;g.add(o);o.userData.s=[q,c];return o});const bx=solo();bx.box(0,-.45,0,1.1,.9,1.1,'#c9975c');bx.box(0,-.46,0,.16,.93,1.13,'#e8452f');bx.box(0,-.46,0,1.13,.93,.16,'#e8452f');const box=bx.mesh(propMat);g.add(box);const dd=hyp(b[0]-a[0],b[1]-a[1]);e={x:s[0].x,z:s[0].z,y:s[0].y,s,H,box,i:0,life:200,par:dd/CRUISE[v.kind]*1.35+6,move:s};this.say(who,by(SAY.parcel.ask,who)(pick(PARCELS)))}
-  else if(kind==='race'){const S=Object.entries(w.subjects||{}).filter(([k,q])=>q?.pos&&!['whale','quetzal','cruise','rex','blimp','serpent','rocket'].includes(k)).map(([k,q])=>[k,q.pos,hyp(q.pos.x-v.p.x,q.pos.z-v.p.z)]).filter(q=>q[2]>1100&&q[2]<3000&&q[1].y<520);if(!S.length)return false;S.sort((a,b)=>Math.abs(a[2]-1900)-Math.abs(b[2]-1900));const [key,P,D]=pick(S.slice(0,4)),q=pick(RIVALS.filter(r=>SAY.race.ask[r.id])),t=Math.atan2(P.x-v.p.x,-(P.z-v.p.z)),f=(d,s,up)=>{const x=v.p.x+Math.sin(t)*d+Math.cos(t)*s,z=v.p.z-Math.cos(t)*d+Math.sin(t)*s;return [x,Math.max(0,w.hf.at(x,z))+up,z]};
+  else if(kind==='race'){const S=Object.entries(w.subjects||{}).filter(([k,q])=>q?.pos&&!['whale','quetzal','cruise','rex','blimp','serpent','rocket'].includes(k)).map(([k,q])=>[k,q.pos,hyp(q.pos.x-v.p.x,q.pos.z-v.p.z)]).filter(q=>q[2]>1100&&q[2]<3000&&q[1].y<520);if(!S.length)return false;S.sort((a,b)=>Math.abs(a[2]-1900)-Math.abs(b[2]-1900));const [key,P,D]=pick(S.slice(0,4)),K=this.kit,rv=K?.riv[K.n++%2],q=rv?.q||pick(RIVALS.filter(r=>SAY.race.ask[r.id])),t=Math.atan2(P.x-v.p.x,-(P.z-v.p.z)),f=(d,s,up)=>{const x=v.p.x+Math.sin(t)*d+Math.cos(t)*s,z=v.p.z-Math.cos(t)*d+Math.sin(t)*s;return [x,Math.max(0,w.hf.at(x,z))+up,z]};
    let ty=Math.max(P.y+30,hy(P.x,P.z,48));while(ty<900&&w.solids.hit(P.x,ty,P.z,24))ty+=12;const V=CRUISE[v.kind]*(v.kind==='stunt'?1.02:.98),path=[f(230,30,90),f(D*.3,-90,80),f(D*.55,110,80),f(D*.78,-40,85),[P.x,ty,P.z],f(D+500,40,140)];path[0][1]=Math.max(path[0][1],v.p.y);
    const stub={get v(){return G.m.v},emit(t,o={}){if(t==='leadswap')G.toast(o.up?'You are ahead':'Overtaken',{c:o.up?'#ffd23f':'#ff9a7a',l:1.6})},state:'free'},lead=new Leader(w,stub,{who:q.id,mode:'follow',path,v:V*.72,ahead:0,agl:36,near:100});
    const o=new THREE.Group(),r1=hoop(24),r2=hoop(23);r2.rotation.x=Math.PI/2;o.add(r1,r2);o.position.set(P.x,ty,P.z);o.userData.s=[r1,r2];g.add(o);let end=0,bd=1e9;lead.line.forEach((l,i)=>{const d=hyp(l[0]-P.x,l[2]-P.z);if(d<bd)bd=d,end=lead.S[i]});
-   e={x:P.x,y:ty,z:P.z,lead,V,riv:makeRival(q.id,lead,this.gfx.scene),end,o,life:75,who:q.id,to:this.subName(key)};this.say(q.id,SAY.race.ask[q.id])}
+   e={x:P.x,y:ty,z:P.z,lead,V,riv:rv?Object.assign(rv,{a:lead}):makeRival(q.id,lead,this.gfx.scene),end,o,life:75,who:q.id,to:this.subName(key)};this.say(q.id,SAY.race.ask[q.id])}
   else if(kind==='fair'){const f=w.sites.find(s=>s.k==='fest');if(!f)return false;const y=Math.max(0,w.hf.at(f.x,f.z)),C=['#e8452f','#ffd23f','#5bc0eb','#8ac926','#e85d9e','#ff8a3c'],b=[...Array(15)].map((_,i)=>{const a=i*2.4,q=5+Math.sqrt(i)*9,m=balloonMesh(C[i%6],1.35);g.add(m);return {x:f.x+Math.cos(a)*q,z:f.z+Math.sin(a)*q,y:y+12+i*3.4,vy:1.1+R()*.9,a,m}});e={x:f.x,z:f.z,y:y+50,b,n:0,life:150,move:b};this.say(who,by(SAY.fair.ask,who)(f.n?'the '+f.n.replace(/^the /i,''):'the fair'),'h')}
   else{const p=spot(420,900,air);if(!p)return false;const m=weatherBalloon();g.add(m);e={x:p[0],z:p[1],y:Math.max(hy(p[0],p[1],sl?30:60),v.p.y-(sl?70:20)),m,life:170,vy:sl?.5:1.6};e.y0=e.y;this.say(who,by(SAY.runaway.ask,who),'w')}
   e.kind=kind;e.who??=who;e.g=g;e.t=0;e.w=w;this.gfx.scene.add(g);h.ev=e;h.last=[kind,...h.last].slice(0,2);this.toast(NAME[kind],{c:'#ffd23f',l:3});this.au.fx('radio',Object.keys(CAST).indexOf(e.who));return true},

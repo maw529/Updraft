@@ -1,5 +1,30 @@
 # Updraft change log
 
+## 27 December 2026: difficulty, pacing and smoothness
+
+**Difficulty and pacing**
+
+- Every story flight and test was flown many times by an automatic pilot with human-like hands (slow reactions, wobbles, a bit late on the stick) to find the spikes.
+- Difficulty is a new choice in Settings, before each story flight and on the page after a failed one: Relaxed, Standard and Ace. It changes ring sizes, fuel, landings, wind, the speed of rivals and the time limits. Standard is the game as it was designed, and test scores on Standard are unchanged.
+- If a story flight goes wrong, you can carry on from the last thing you did for five points instead of starting again.
+- Story flight 1: a more forgiving first landing.
+- Story flight 6: the mail sacks lie in more open water, and touchdowns are judged more kindly.
+- Story flight 7: a gentler course behind Lark, without sharp climbs.
+- Story flight 11: the last miner stands in an easier place and there is more time.
+- Story flights 13, 16, 17 and 19: more fuel, larger rings or more time where most attempts failed.
+- Outer Moon: three rings no longer sit close to the ridge. The first four jet pack tests have a little more fuel.
+- Leaders you follow climb early for hills instead of pulling up at the last moment.
+
+**Smoothness**
+
+- The next island is built in thousands of tiny steps. The longest pause used to be about 140 thousandths of a second, and is now under 25 on the same computer, mostly under 10.
+- Nothing heavy has to be prepared at the moment you cross from one island to the next, or when the old one is put away. This was the stutter you saw when leaving the island zone.
+- Large maps go to the graphics card in strips, and the moving sun and sky update a slice at a time.
+- Rescue boats, rival planes, floating targets, tree shadows and the storm round the Aerie are ready before takeoff, so they no longer cause a hitch when they first appear.
+- On fast screens (120 pictures a second and more) the background work takes a smaller share of each picture.
+- Fixed a rare crash when you turned away from an island while it was still being built.
+- New in Settings: Performance report. It lists frame rates and the largest stutters of your flights, and one button copies it. Nothing is sent anywhere.
+
 ## 26 December 2026, evening: a title screen that travels
 
 - The title screen moves on to another island about every 30 seconds, and one picture melts into the next. A day goes by on the way round: Marisol at golden hour, Little Nation at sunset, Frosthollow at night under the northern lights, Mikazuki in the morning, Isla Ixkaan at midday, and back to Marisol.

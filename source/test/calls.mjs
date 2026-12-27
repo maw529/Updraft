@@ -1,0 +1,11 @@
+// Radio calls one after another in one flight: the boat and the two rivals are used again and must look alive each time.
+// node test/calls.mjs [file]
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:320,height:180}});let bad=0;p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,400))});
+await p.goto('file://'+(process.argv[2]||process.cwd()+'/dist/Updraft.html'));await p.waitForFunction(()=>window.GAME?.mode==='title',null,{timeout:60000});
+const r=await p.evaluate(async()=>{const G=GAME,out=[];G.halt=true;G.gfx.setQuality('lowest');G.gfx.frame=()=>{};let k=performance.now();const run=n=>{for(let i=0;i<n;i++){k+=16.7;const v=G.m.v;if(v.p.y<120){v.p.y=160;v.v.y=0;v.grounded=false}G.frame(k)}};
+ for(const isle of['marisol','shoals']){G.fr={...G.fr,isle,v:'stunt',tod:'day',wx:'clear'};await G.startFree();G.start();G.lifeStart();const v=G.m.v;v.grounded=false;v.p.x=0;v.p.z=0;v.p.y=200;v.v.x=0;v.v.z=-50;run(5);
+  for(const kind of['race','rescue','race','race','parcel','rescue','fair','runaway']){G.lifeDrop();G.hp.wait=99;let ok=false;for(let i=0;i<60&&!ok;i++)ok=G.lifeBegin(kind);if(!ok){out.push([isle,kind,'no room']);continue}run(20);const e=G.hp.ev,vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+   if(e.riv){const q=e.riv.pv,L=vis(q.g)||vis(q.lite);const P=(q.g.visible?q.g:q.lite).position;out.push([isle,kind,q.g.visible||q.lite.visible?'seen':'HIDDEN',Math.hypot(P.x-e.lead.p.x,P.z-e.lead.p.z)<40?'in place':'OUT OF PLACE',e.who,'smoke',q.smoke.p.length].join(' '))}else if(e.d)out.push([isle,kind,vis(e.d)?'seen':'HIDDEN',vis(e.d.userData.man.g)||Math.hypot(e.x-v.p.x,e.z-v.p.z)>700?'crew':'NO CREW',e.d.children[0].geometry.attributes.position.count].join(' '));else out.push([isle,kind,vis(e.g)?'seen':'HIDDEN'].join(' '))}
+  G.lifeDrop();run(3);out.push(isle+' left on stage '+G.kit.riv.filter(o=>o.pv.g.visible||o.pv.lite.visible||o.pv.smoke.m.visible).length)}
+ return out});for(const l of r)console.log(String(l));console.log('errors',bad,'wrong',r.filter(l=>/HIDDEN|OUT OF|NO CREW|stage [1-9]/.test(l)).length);await b.close();

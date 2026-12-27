@@ -3,7 +3,7 @@ import {clamp,lerp,damp,ss,wrapPi,D2R,TAU,hyp} from './util.js';
 const G=9.81;
 const V3=(x=0,y=0,z=0)=>({x,y,z});
 export class Base{
- constructor(w,o){this.w=w;this.pilot=o.pilot||{w:1,st:[3,3,3]};this.p=V3(...o.p);this.v=V3();this.h=(o.hdg||0)*D2R;this.pitch=0;this.bank=0;this.t=0;this.grounded=false;this.crashed=false;this.ev=[];this.fuel=1;this.fuelCap=o.fuel||1;this.air=0;this.mode='';this.sx=0;this.sy=0;this.impact=0}
+ constructor(w,o){this.w=w;this.pilot=o.pilot||{w:1,st:[3,3,3]};this.p=V3(...o.p);this.v=V3();this.h=(o.hdg||0)*D2R;this.pitch=0;this.bank=0;this.t=0;this.grounded=false;this.crashed=false;this.ev=[];this.fuel=1;this.fuelCap=o.fuel||1;this.air=0;this.mode='';this.sx=0;this.sy=0;this.impact=0;this.soft=this.lean=this.burn=1}
  emit(t,d={}){this.ev.push({t,...d})}
  get speed(){return Math.hypot(this.v.x,this.v.y,this.v.z)}
  get alt(){return this.p.y-this.off}
@@ -35,7 +35,7 @@ export class Glider extends Base{
   this.p.x+=this.v.x*dt;this.p.y+=this.v.y*dt;this.p.z+=this.v.z*dt;this.vario=damp(this.vario,this.v.y,4,dt);
   if(stall>.4&&!this._st){this._st=1;this.emit('stall')}if(stall<.1)this._st=0;
   const s=this.w.hit(this.p.x,this.p.y,this.p.z,1.1);if(s&&s.ny<.5){this.crash('wall',this.va);return}
-  const g=this.ground();if(this.p.y-this.off<=g.y){this.p.y=g.y+this.off;const slopeV=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);if(g.water){this.crash('water',this.va);return}if(slopeV>7.5||(this.va>25&&slopeV>4)||Math.abs(this.bank)>.95){this.crash('hard',slopeV);return}this.touch('ground',slopeV)}
+  const g=this.ground();if(this.p.y-this.off<=g.y){this.p.y=g.y+this.off;const slopeV=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);if(g.water){this.crash('water',this.va);return}if(slopeV>7.5*this.soft||(this.va>25&&slopeV>4*this.soft)||Math.abs(this.bank)>.95*this.lean){this.crash('hard',slopeV);return}this.touch('ground',slopeV)}
  }
  rest(dt){const k=Math.exp(-2.6*dt);this.v.x*=k;this.v.z*=k;this.v.y=0;this.va*=k;this.p.x+=this.v.x*dt;this.p.z+=this.v.z*dt;const g=this.ground();this.p.y=g.y+this.off;this.bank=damp(this.bank,0,4,dt);this.pitch=damp(this.pitch,.06,4,dt)}
 }
@@ -54,12 +54,12 @@ export class Belt extends Base{
   const wd=this.w.wind(this.p.x,this.p.y,this.p.z);const wk=.55/W;const rx=this.v.x-wd.x*wk,ry=this.v.y-wd.y*.5,rz=this.v.z-wd.z*wk;const sp=Math.hypot(rx,ry,rz);const cd=.0105*sp+.055;ax-=rx*cd;ay-=ry*cd;az-=rz*cd;
   if(this.hover>.02){const h=this.hover;ax+=(-this.v.x*2.3-ax)*h*.8;az+=(-this.v.z*2.3-az)*h*.8;ay+=(clamp(-this.v.y*2.6,-9,15)-ay)*h}
   this.v.x+=ax*dt;this.v.y+=ay*dt;this.v.z+=az*dt;
-  if(!this.inf){const u=(this.thr/16.2)*(1/95)*(i.a?1.15:.8)+this.hover*(1/120);this.fuel=Math.max(0,this.fuel-u*dt/this.fuelCap);if(this.fuel===0&&!this._e){this._e=1;this.emit('empty')}if(this.fuel>0)this._e=0}
+  if(!this.inf){const u=(this.thr/16.2)*(1/95)*(i.a?1.15:.8)+this.hover*(1/120);this.fuel=Math.max(0,this.fuel-u*this.burn*dt/this.fuelCap);if(this.fuel===0&&!this._e){this._e=1;this.emit('empty')}if(this.fuel>0)this._e=0}
   this.p.x+=this.v.x*dt;this.p.y+=this.v.y*dt;this.p.z+=this.v.z*dt;
-  const s=this.solids(.55,.35);if(s&&s.ny<.5&&s.vn>2){this.emit('bump',{s:s.vn});if(s.vn>19)this.crash('wall',s.vn)}
+  const s=this.solids(.55,.35);if(s&&s.ny<.5&&s.vn>2){this.emit('bump',{s:s.vn});if(s.vn>19*this.soft)this.crash('wall',s.vn)}
   const g2=this.ground();if(this.p.y-this.off<=g2.y+.02){const vn=-(this.v.x*g2.n.x+this.v.y*g2.n.y+this.v.z*g2.n.z);if(g2.water&&!this.w.inTunnel?.(this.p)){this.p.y=g2.y+this.off;this.crash('water',vn);return}
    this.p.y=Math.max(this.p.y,g2.y+this.off);
-   if(!this.grounded){if(vn>13.5){this.crash('hard',vn);return}if(g2.n.y>.6){this.grounded=true;this.impact=vn;this.emit('land',{impact:vn,surf:g2.pad?'pad':'ground',pad:g2.pad})}}
+   if(!this.grounded){if(vn>13.5*this.soft){this.crash('hard',vn);return}if(g2.n.y>.6){this.grounded=true;this.impact=vn;this.emit('land',{impact:vn,surf:g2.pad?'pad':'ground',pad:g2.pad})}}
    if(this.v.y<0)this.v.y=0;if(g2.n.y<.72){this.v.x+=g2.n.x*7*dt;this.v.z+=g2.n.z*7*dt}
    const k=Math.exp(-5*dt);this.v.x*=k;this.v.z*=k;
    if(this.grounded&&!i.a&&!i.b){const f=this.sy*3.4;this.v.x+=Math.sin(this.h)*f*dt*5;this.v.z-=Math.cos(this.h)*f*dt*5;this.walk=f}
@@ -70,7 +70,7 @@ export class Gyro extends Base{
  constructor(w,o){super(w,o);this.kind='gyro';this.off=1.05;this.thr=o.air?.62:0;this.va=o.air?(o.spd||34):0;this.gam=0;this.rpm=o.air?1:.25;this.vyy=0;this.cool=0;if(!o.air){this.grounded=true;this.started=true}const f=this.fwd();this.v=V3(f.x*this.va,0,f.z*this.va);this.boost=0;this.inf=o.inf;this.slip=0}
  step(dt,i){this.t+=dt;this.smooth(i,dt,8);this.cool-=dt;const W=this.pilot.w||1;
   if(i.a)this.thr=Math.min(1,this.thr+dt*.75);if(i.b)this.thr=Math.max(0,this.thr-dt*.75);
-  if(this.fuel<=0&&!this.inf)this.thr=Math.min(this.thr,0);if(!this.inf)this.fuel=Math.max(0,this.fuel-this.thr*dt/300/this.fuelCap);
+  if(this.fuel<=0&&!this.inf)this.thr=Math.min(this.thr,0);if(!this.inf)this.fuel=Math.max(0,this.fuel-this.thr*this.burn*dt/300/this.fuelCap);
   this.rpm=damp(this.rpm,.35+.65*clamp(this.va/16),.9,dt);
   const V=Math.max(this.va,.1);const T=this.thr*11.5/Math.pow(W,.4);
   if(this.grounded){this.gam=0;const brake=i.b&&this.thr<.02?7:0;const dr=.0032*V*V+.9*(V>.2?1:0)+brake;this.va=Math.max(0,this.va+(T-dr)*dt);
@@ -92,7 +92,7 @@ export class Gyro extends Base{
   this.v.x=Math.sin(this.h)*cg*this.va+wd.x*k;this.v.z=-Math.cos(this.h)*cg*this.va+wd.z*k;this.v.y=Math.sin(this.gam)*this.va+this.vyy+wd.y*.35;
   this.p.x+=this.v.x*dt;this.p.y+=this.v.y*dt;this.p.z+=this.v.z*dt;
   const s=this.w.hit(this.p.x,this.p.y,this.p.z,1.1);if(s&&s.ny<.5){this.crash('wall',V);return}
-  const g=this.ground();if(this.p.y-this.off<=g.y){const vn=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);this.p.y=g.y+this.off;if(g.water){this.crash('water',V);return}if(vn>8.5||g.n.y<.8||Math.abs(this.bank)>.75){this.crash('hard',vn);return}this.vyy=0;this.touch(g.runway?'runway':'ground',vn);if(vn>3){this.emit('bump',{s:vn})}}
+  const g=this.ground();if(this.p.y-this.off<=g.y){const vn=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);this.p.y=g.y+this.off;if(g.water){this.crash('water',V);return}if(vn>8.5*this.soft||g.n.y<.8||Math.abs(this.bank)>.75*this.lean){this.crash('hard',vn);return}this.vyy=0;this.touch(g.runway?'runway':'ground',vn);if(vn>3){this.emit('bump',{s:vn})}}
  }
 }
 // The seaplane: flies like a small, willing aeroplane and treats open water as one long runway. Skimming fills its tank.
@@ -100,7 +100,7 @@ export class Plane extends Base{
  constructor(w,o){super(w,o);this.kind='plane';this.off=1.6;this.thr=o.air?.7:0;this.va=o.air?(o.spd||38):0;this.gam=0;this.rpm=1;this.vyy=0;this.tank=o.tank||0;this.wet=false;if(!o.air){this.grounded=true;this.started=true}const f=this.fwd();this.v=V3(f.x*this.va,0,f.z*this.va);this.inf=o.inf}
  step(dt,i){this.t+=dt;this.smooth(i,dt,7);const W=this.pilot.w||1;
   if(i.a)this.thr=Math.min(1,this.thr+dt*.8);if(i.b)this.thr=Math.max(0,this.thr-dt*.8);
-  if(this.fuel<=0&&!this.inf)this.thr=0;if(!this.inf)this.fuel=Math.max(0,this.fuel-this.thr*dt/360/this.fuelCap);
+  if(this.fuel<=0&&!this.inf)this.thr=0;if(!this.inf)this.fuel=Math.max(0,this.fuel-this.thr*this.burn*dt/360/this.fuelCap);
   const V=Math.max(this.va,.1),T=this.thr*10.8/Math.pow(W,.4);
   if(this.grounded){this.gam=0;const g0=this.ground(),wet=this.wet=!!g0.water,br=i.b&&this.thr<.02;
    // floats push a wave until they climb onto it, then run light
@@ -123,7 +123,7 @@ export class Plane extends Base{
   this.v.x=Math.sin(this.h)*cg*this.va+wd.x*k;this.v.z=-Math.cos(this.h)*cg*this.va+wd.z*k;this.v.y=Math.sin(this.gam)*this.va+this.vyy+wd.y*.35;
   this.p.x+=this.v.x*dt;this.p.y+=this.v.y*dt;this.p.z+=this.v.z*dt;
   const s=this.w.hit(this.p.x,this.p.y,this.p.z,1.2);if(s&&s.ny<.5){this.crash('wall',V);return}
-  const g=this.ground();if(this.p.y-this.off<=g.y){const vn=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);this.p.y=g.y+this.off;if(vn>8||g.n.y<.8||Math.abs(this.bank)>.72){this.crash(g.water?'dug':'hard',vn);return}this.vyy=0;this.wet=!!g.water;this.touch(g.water?'water':g.runway?'runway':'ground',vn);if(vn>3.2)this.emit('bump',{s:vn})}
+  const g=this.ground();if(this.p.y-this.off<=g.y){const vn=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);this.p.y=g.y+this.off;if(vn>8*this.soft||g.n.y<.8||Math.abs(this.bank)>.72*this.lean){this.crash(g.water?'dug':'hard',vn);return}this.vyy=0;this.wet=!!g.water;this.touch(g.water?'water':g.runway?'runway':'ground',vn);if(vn>3.2)this.emit('bump',{s:vn})}
  }
  fill(dt,V){const a=this.tank;this.tank=Math.min(1,a+dt*clamp(V/20,.6,1.2)/2.4);if(a<1&&this.tank>=1)this.emit('full')}
 }
@@ -154,7 +154,7 @@ export class Diver extends Base{ // skydiving
   else{this.chute=damp(this.chute,1,1.6,dt);const fl=i.a?1:0;this.flare=damp(this.flare,fl,4,dt);const sink=lerp(6.2,2.6,this.flare),fw=lerp(11,5.5,this.flare)*(1+this.sy*.25);this.yr=damp(this.yr||0,this.sx*1.25,3,dt);this.h+=this.yr*dt;this.bank=damp(this.bank,this.sx*.42,3,dt);this.pitch=damp(this.pitch,0,3,dt);
    this.stam=this.stam??1;if(fl)this.stam=Math.max(0,this.stam-dt/4);else this.stam=Math.min(1,this.stam+dt/8);const sk=this.stam>0?sink:7.5;
    this.v.y=damp(this.v.y,-sk+wd.y*.6,1.7,dt);this.v.x=damp(this.v.x,Math.sin(this.h)*fw+wd.x*.8,1.5,dt);this.v.z=damp(this.v.z,-Math.cos(this.h)*fw+wd.z*.8,1.5,dt)}
-  this.p.x+=this.v.x*dt;this.p.y+=this.v.y*dt;this.p.z+=this.v.z*dt;const g=this.ground();if(this.p.y-this.off<=g.y){this.p.y=g.y+this.off;const vn=-this.v.y;if(g.water){this.crash('water',vn);return}if(vn>16){this.crash('hard',vn);return}this.touch('ground',vn);this.v=V3()}
+  this.p.x+=this.v.x*dt;this.p.y+=this.v.y*dt;this.p.z+=this.v.z*dt;const g=this.ground();if(this.p.y-this.off<=g.y){this.p.y=g.y+this.off;const vn=-this.v.y;if(g.water){this.crash('water',vn);return}if(vn>16*this.soft){this.crash('hard',vn);return}this.touch('ground',vn);this.v=V3()}
  }
 }
 export class Hopper extends Base{ // spring boots

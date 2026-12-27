@@ -13,11 +13,14 @@ const LIGHT=HEAD+`
   gl_FragColor=vec4(n*l*.5+.5,sh*ao,h<0.?.5*(1.-sqrt(clamp(-h/46.,0.,1.))):.5+.5*clamp(h/20.,0.,1.));}`;
 const SHADE=HEAD+`
  void main(){vec2 p=v*(uN-1.);float sl=max(length(uS.xz),1e-3);vec2 d=uS.xz/sl;float ty=min(uS.y/sl,9.)*uC,m=-300.,t=1.6;for(int s=0;s<64;s++){vec2 q=p+d*t;if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(uN-1.)))||uMx-ty*t<m)break;m=max(m,hb(q)-ty*t);t=t*1.06+1.1;}gl_FragColor=vec4(m,0.,0.,1.);}`;
-let mats=null,quad;
+let mats=null,qs;
 export function floatHeights(hf){const n=GRID+1,t=new THREE.DataTexture(hf.H,n,n,THREE.RedFormat,THREE.FloatType);t.needsUpdate=true;return t}
-export function halfHeights(hf){const n=GRID+1,a=new Uint16Array(n*n);for(let i=0;i<a.length;i++)a[i]=THREE.DataUtils.toHalfFloat(hf.H[i]);const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
+export function* halfHeights(hf){const n=GRID+1,a=new Uint16Array(n*n),H=hf.H;let m=0;for(let i=0;i<a.length;i++){a[i]=THREE.DataUtils.toHalfFloat(H[i]);if(H[i]>m)m=H[i];if((i&131071)===131071)yield}hf.top=m;const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
 export const lightTarget=()=>new THREE.WebGLRenderTarget(GRID,GRID,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,anisotropy:4});
 export const shadeTarget=()=>new THREE.WebGLRenderTarget(385,385,{depthBuffer:false,type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
-export function bakeSun(R,hf,ht,sun,A,B){if(!mats){const mk=f=>new THREE.ShaderMaterial({uniforms:{uH:{value:null},uC:{value:1},uMx:{value:0},uN:{value:GRID+1},uS:{value:new THREE.Vector3()}},vertexShader:V,fragmentShader:f,depthTest:false,depthWrite:false});mats=[mk(LIGHT),mk(SHADE)];quad=new FullScreenQuad(mats[0])}
+// fill a target in n strips from bottom to top, a yield after each; the smaller sizes of it are made with the last
+export function* strips(R,q,t,n){const mip=t.texture.generateMipmaps,H=t.height;for(let i=0;i<n;i++){const a=Math.round(H*i/n),b=Math.round(H*(i+1)/n),old=R.getRenderTarget();t.scissorTest=n>1;t.scissor.set(0,a,t.width,b-a);t.texture.generateMipmaps=mip&&i===n-1;R.setRenderTarget(t);q.render(R);R.setRenderTarget(old);t.scissorTest=false;t.scissor.set(0,0,t.width,H);t.texture.generateMipmaps=mip;yield'rest'}}
+export function bakeSun(...a){for(const _ of sunJob(...a));}
+export function* sunJob(R,hf,ht,sun,A,B,n=1){sun=sun.clone();if(!mats){const mk=f=>new THREE.ShaderMaterial({uniforms:{uH:{value:null},uC:{value:1},uMx:{value:0},uN:{value:GRID+1},uS:{value:new THREE.Vector3()}},vertexShader:V,fragmentShader:f,depthTest:false,depthWrite:false});mats=[mk(LIGHT),mk(SHADE)];qs=mats.map(m=>new FullScreenQuad(m))}
  if(hf.top===undefined){let m=0;for(const h of hf.H)if(h>m)m=h;hf.top=m}
- const old=R.getRenderTarget();[A,B].forEach((t,i)=>{if(!t)return;const u=mats[i].uniforms;u.uH.value=ht;u.uC.value=hf.cell;u.uMx.value=hf.top;u.uS.value.copy(sun);quad.material=mats[i];R.setRenderTarget(t);quad.render(R)});R.setRenderTarget(old)}
+ for(const [i,t] of[A,B].entries()){if(!t)continue;const m=mats[i],q=qs[i];for(const J=strips(R,q,t,i?1:n);;){const u=m.uniforms;u.uH.value=ht;u.uC.value=hf.cell;u.uMx.value=hf.top;u.uS.value.copy(sun);if(J.next().done)break;yield'rest'}}}

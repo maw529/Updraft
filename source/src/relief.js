@@ -3,6 +3,7 @@
 // Only the look changes; the ground a pilot lands on is still the height map.
 import * as THREE from 'three';
 import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js';
+import {strips} from './sunbake.js';
 const V='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const COMMON=`varying vec2 v;uniform sampler2D uH;uniform float uSize,uN;
  // smooth (bicubic) reading of the height map, so no triangle edges show in the light
@@ -27,6 +28,8 @@ const NORMAL=COMMON+`uniform sampler2D uD;uniform float uM;
   vec2 s=vec2(hb(v+vec2(e,0.))-hb(v-vec2(e,0.)),hb(v+vec2(0.,e))-hb(v-vec2(0.,e)))/6.;vec2 g=s+vec2(b-a,d-c)/w;vec3 N=normalize(vec3(-g.x,1.,-g.y));
   float r1=0.,r2=0.;for(int i=0;i<8;i++){float A=float(i)*.7854;vec2 o=vec2(cos(A),sin(A));r1+=texture2D(uD,v+o*5./uSize).r;r2+=texture2D(uD,v+o*17./uSize).r;}float cav=clamp(.5+(q.r-r1/8.)*.16+(q.r-r2/8.)*.055,0.,1.);
   gl_FragColor=vec4(N.x*.5+.5,N.z*.5+.5,cav,clamp(.5+q.g*.5,0.,1.));}`;
-export function bakeRelief(R,ht,hf,M=2048){const mk=(type,mip)=>{const t=new THREE.WebGLRenderTarget(M,M,{type,depthBuffer:false,generateMipmaps:mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,anisotropy:mip?8:1});return t};
- const A=mk(THREE.HalfFloatType,false),B=mk(THREE.UnsignedByteType,true);const n=ht.image.width;const u={uH:{value:ht},uSize:{value:hf.def.size},uN:{value:n},uD:{value:A.texture},uM:{value:M}};
- const old=R.getRenderTarget();const run=(f,t)=>{const m=new THREE.ShaderMaterial({uniforms:u,vertexShader:V,fragmentShader:f,depthTest:false,depthWrite:false}),q=new FullScreenQuad(m);R.setRenderTarget(t);q.render(R);m.dispose();q.dispose()};run(HEIGHT,A);run(NORMAL,B);R.setRenderTarget(old);A.dispose();return B}
+// n strips, one at a time, so that no single picture has to wait for the whole map
+export function* reliefJob(R,ht,hf,M=2048,n=1){const mk=(type,mip)=>{const t=new THREE.WebGLRenderTarget(M,M,{type,depthBuffer:false,generateMipmaps:mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,anisotropy:mip?8:1});return t};
+ const A=mk(THREE.HalfFloatType,false),B=mk(THREE.UnsignedByteType,true);const u={uH:{value:ht},uSize:{value:hf.def.size},uN:{value:ht.image.width},uD:{value:A.texture},uM:{value:M}};
+ for(const [f,t] of[[HEIGHT,A],[NORMAL,B]]){const m=new THREE.ShaderMaterial({uniforms:u,vertexShader:V,fragmentShader:f,depthTest:false,depthWrite:false}),q=new FullScreenQuad(m);yield*strips(R,q,t,n);m.dispose();q.dispose()}A.dispose();return B}
+export const bakeRelief=(...a)=>{for(const J=reliefJob(...a);;){const q=J.next();if(q.done)return q.value}}

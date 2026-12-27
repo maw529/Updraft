@@ -78,5 +78,5 @@ export class Sea{
  ride(o,out,k=.85){const p=o.position,a=o.rotation.y,s=Math.sin(a),c=Math.cos(a);let H=o.userData.hull;if(!H){const g=o.geometry;if(g&&!g.boundingBox)g.computeBoundingBox();const b=g?.boundingBox;H=o.userData.hull=b?[clamp((b.max.z-b.min.z)*.35,2,40),clamp((b.max.x-b.min.x)*.35,1.5,8)]:[4,4]}
   // a long hull lies across several waves, so it is held up by its bow, middle and stern together
   const [e,q]=H,K=k*(1-ss(.8,1.2,Math.abs(p.y))),F=this.at(p.x-s*e,p.z-c*e),B=this.at(p.x+s*e,p.z+c*e),R=this.at(p.x+c*q,p.z-s*q),L=this.at(p.x-c*q,p.z+s*q);out.y=(this.at(p.x,p.z)*2+F+B)/4*K;out.x=clamp((F-B)/(2*e),-.3,.3)*K;out.z=clamp((R-L)/(2*q),-.3,.3)*K}
- dispose(){this.t.dispose();this.s.dispose()}
+ dispose(){this.t?.dispose();this.s?.dispose()}/* it may be dropped half made */
 }

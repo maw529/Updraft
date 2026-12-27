@@ -46,7 +46,7 @@ export class Stunt extends Base{
   const wd=this.w.wind(this.p.x,this.p.y,this.p.z),k=.32/W;this.v.x=f.x*this.va+wd.x*k;this.v.y=f.y*this.va+this.sink+wd.y*.25;this.v.z=f.z*this.va+wd.z*k;
   this.p.x+=this.v.x*dt;this.p.y+=this.v.y*dt;this.p.z+=this.v.z*dt;
   const s=this.w.hit(this.p.x,this.p.y,this.p.z,1.15);if(s&&s.ny<.5){this.crash('wall',V);return}
-  const g=this.ground();if(this.p.y-this.off<=g.y){const vn=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);this.p.y=g.y+this.off;if(g.water){this.crash('water',V);return}if(vn>8||g.n.y<.8||this.u.y<.78){this.crash('hard',vn);return}this.aim(this.h,0);this.sink=0;this.touch(g.runway?'runway':'ground',vn);if(vn>3)this.emit('bump',{s:vn})}
+  const g=this.ground();if(this.p.y-this.off<=g.y){const vn=-(this.v.x*g.n.x+this.v.y*g.n.y+this.v.z*g.n.z);this.p.y=g.y+this.off;if(g.water){this.crash('water',V);return}if(vn>8*this.soft||g.n.y<.8||this.u.y<(this.lean>1?.6:.78)){this.crash('hard',vn);return}this.aim(this.h,0);this.sink=0;this.touch(g.runway?'runway':'ground',vn);if(vn>3)this.emit('bump',{s:vn})}
  }
  roll(dt,i,V,T){this.camH=this.h;this.ovr=0;const br=i.b&&this.thr<.02;this.va=Math.max(0,this.va+(T-.0032*V*V-.8*(V>.2?1:0)-(br?8:0))*dt);this.h+=this.sx*clamp(V/4)*clamp(26/(V+6),.25,1)*dt;
   const x=Math.sin(this.h),z=-Math.cos(this.h);this.v={x:x*this.va,y:0,z:z*this.va};this.p.x+=x*this.va*dt;this.p.z+=z*this.va*dt;const g=this.ground();if(g.water){this.crash('water',V);return}

@@ -26,15 +26,18 @@ export class Hours{
  get clock(){const [i,j,k]=this.at(),d=(K[j][0]-K[i][0]+24)%24;return (K[i][0]+d*k)%24}
  get name(){const h=this.clock;return h<5.4||h>=20.6?'night':h<6.8||h>=19?'dusk':h<10?'morning':h<17?'day':'golden'}
  get label(){const h=this.clock,m=Math.floor(h*4)*15;return `${(Math.floor(m/60)+11)%12+1}:${String(m%60).padStart(2,'0')} ${m>=720?'pm':'am'}`}
- start(h,w){this.on=true;this.seek(h);this.apply();this.gfx.sunOn(w.env);this.gfx.glare();w.shade();this.shadeAt.copy(U.uSun.value);this.job=null;this.envT=this.bakeT=0}
- stop(){this.on=false;this.job=null}
+ start(h,w){this.on=true;this.seek(h);this.apply();this.gfx.sunOn(w.env);this.gfx.glare();w.shade();this.shadeAt.copy(U.uSun.value);this.job=this.slow=null;this.envT=this.bakeT=0}
+ stop(){this.on=false;this.job=this.slow=null}
+ go(w,J){this.slow={w,J}}
  apply(){const [i,j,k]=this.at(),L=lights(),a=K[i],b=K[j],o=mixTOD(L[i],L[j],k);o.el=lerp(a[3],b[3],k);let d=b[4]-a[4];if(d>180)d-=360;if(d<-180)d+=360;o.az=a[4]+d*k;this.gfx.light(o,this.name)}
  // near: the region being built or drawn beside this one
  step(dt,w,near){if(!this.on)return;this.t=(this.t+dt)%LEN;const low=!this.gfx.Q.tex;if(++this.f%3===0)this.apply();
   this.bakeT+=dt;this.envT+=dt;const S=U.uSun.value,off=v=>v?Math.acos(clamp(v.dot(S)/v.length(),-1,1))/D2R:99,lit=this.gfx.tod.si>.05;
+  // each of them is spread over some pictures
+  if(this.slow){const q=this.slow;if(q.w&&q.w!==w&&q.w!==near||q.J.next().done)this.slow=null;return}
   // hillside light and mountain shadows, then the glow of the sky, then the shadows of trees and houses: never two in one frame
-  if(this.bakeT>(low?16:7)&&off(w.env.sunAt)>(low?5:1.8)&&lit){this.bakeT=0;this.gfx.sunOn(w.env);return}
-  if(near?.env&&near.root.visible&&this.bakeT>3&&off(near.env.sunAt)>(low?9:4)&&lit){this.bakeT=0;this.gfx.sunOn(near.env);return}
-  if(this.envT>(low?24:9)){this.envT=0;this.gfx.glare();return}
+  if(this.bakeT>(low?16:7)&&off(w.env.sunAt)>(low?5:1.8)&&lit){this.bakeT=0;this.go(w,this.gfx.sunSlow(w.env));return}
+  if(near?.env&&near.root.visible&&this.bakeT>3&&off(near.env.sunAt)>(low?9:4)&&lit){this.bakeT=0;this.go(near,this.gfx.sunSlow(near.env));return}
+  if(this.envT>(low?24:9)){this.envT=0;this.go(null,this.gfx.glareSlow());return}
   if(this.job){if(this.f%2===0&&this.job.next().done)this.job=null}else if(this.jobW!==w||off(this.shadeAt)>(low?12:6)&&lit){this.jobW=w;this.shadeAt.copy(S);this.job=w.shadeJob()}}
 }

@@ -56,7 +56,7 @@ export const RIVALS=[
 export const CUPS=[{id:'club',n:'Club Cup',h:'Friendly rivals. Open to everyone.',v:57.5},{id:'isle',n:'Island Cup',h:'They mean it now.',v:60.5},{id:'grand',n:'Grand Prix',h:'Nobody lifts.',v:63.5}];
 export const PTS=[10,8,6,5,4,3],MISS=3;
 export class Race{
- constructor(w,m,o={}){this.w=w;this.m=m;this.v=m.v;this.c=new Course(w);this.cup=o.cup||0;this.laps=o.laps||this.c.c.laps;this.ev=[];this.r=rng(o.seed||7);this.phase='count';this.t=-4.2;this.gi=1;this.pen=0;this.miss=0;this.lapT=[];this.lapS=0;this.done=false;this.lost=0;const L=this.c.L;
+ constructor(w,m,o={}){this.w=w;this.m=m;this.v=m.v;this.c=new Course(w);this.cup=o.cup||0;this.laps=o.laps||this.c.c.laps;this.pace=o.pace||1;this.ev=[];this.r=rng(o.seed||7);this.phase='count';this.t=-4.2;this.gi=1;this.pen=0;this.miss=0;this.lapT=[];this.lapS=0;this.done=false;this.lost=0;const L=this.c.L;
   // rolling start: everyone holds formation on the way to the line, the player at the back
   this.back=190;this.riv=RIVALS.map((q,i)=>({q,i,s:-this.back+18+(4-i)*17,side:(i%2?1:-1)*6,lat:(i%2?1:-1)*6,up:0,va:45,gate:0,p:{x:0,y:0,z:0},v:{x:0,y:0,z:0},h:0,pitch:0,bank:0,roll:0,fin:0,form:.985+this.r()*.03,slip:0,off:1.3,kind:'stunt',thr:.9,grounded:false,crashed:false,get speed(){return this.va}}));
   this.ps=-this.back;this.dist=-this.back;this.put(this.ps,45);this.pos=6;this.riv.forEach(a=>this.pose(a,0))}
@@ -86,7 +86,7 @@ export class Race{
   v.draft=0;v.boost=0;if(this.phase==='race'&&!v.crashed)for(const a of this.riv){const dx=a.p.x-v.p.x,dy=a.p.y-v.p.y,dz=a.p.z-v.p.z,d=Math.hypot(dx,dy,dz),al=dx*v.f.x+dy*v.f.y+dz*v.f.z;if(al>7&&al<70&&d*d-al*al<52){v.draft=1;v.boost=2.6*(1-ss(35,70,al))}if(d<5.2&&d>.1&&!(a.nud>0)){a.nud=1;const k=(5.4-d)/d;v.p.x-=dx*k*.6;v.p.y-=dy*k*.6;v.p.z-=dz*k*.6;v.va=Math.max(20,v.va-2.5);a.lat+=Math.sign(dx*-Math.cos(v.h)*-1+dz*Math.sin(v.h)||1)*2.5;a.va-=3;this.emit('nudge',{a})}}
   if(v.draft&&!this.wasD)this.emit('draft');this.wasD=v.draft;
   const o=1+this.riv.filter(a=>a.fin?!(this.phase==='done')||a.fin<this.time:a.s>this.dist).length;if(o!==this.pos&&this.phase==='race'&&this.t>2){const up=o<this.pos;if((this.pT=(this.pT||0)+dt)>.5){this.pT=0;const near=this.riv.filter(a=>!a.fin).sort((x,y)=>Math.abs(x.s-this.dist)-Math.abs(y.s-this.dist))[0];this.emit('pos',{o,up,a:near});this.pos=o}}else{this.pT=0;if(this.phase!=='race')this.pos=o}}
- stepRivals(dt,total){const base=CUPS[this.cup].v,C=this.c,done=this.phase==='done';
+ stepRivals(dt,total){const base=CUPS[this.cup].v*this.pace,C=this.c,done=this.phase==='done';
   for(const a of this.riv){const q=a.q,c=C.at(a.s);a.nud=Math.max(0,(a.nud||0)-dt);
    if(this.phase==='count')a.va=45;else{const pr=clamp(a.s/total),gap=a.s-this.dist;let v=base*q.v*a.form*lerp(q.early,q.late,ss(.15,.85,pr));v*=1+clamp(-gap/900,-.075,.075);if(gap<0&&gap>-60&&!done)v+=1.4;v*=1+.09*(1-ss(4,16,this.t));if(a.fin)v=50;
     a.slip-=dt;if(a.slip<-12-q.wob*2&&this.r()<dt*.05*q.wob){a.slip=1.6}if(a.slip>0)v*=.9;

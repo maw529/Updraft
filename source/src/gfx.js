@@ -13,9 +13,9 @@ import {setAtlas} from './flora.js';
 import {Sky3,Wisps,Puffs,cloudTop} from './clouds.js';
 import {cover,TILE,DN,DR} from './cloudfield.js';
 import {GUST_GLSL,JET_GLSL} from './gust.js';
-import {bakeRelief} from './relief.js';
+import {bakeRelief,reliefJob} from './relief.js';
 import {SEA_GLSL,seaGeometry} from './sea.js';import {WHALE_GLSL} from './breach.js';
-import {bakeSun,floatHeights,halfHeights,lightTarget,shadeTarget} from './sunbake.js';
+import {bakeSun,sunJob,floatHeights,halfHeights,lightTarget,shadeTarget} from './sunbake.js';
 import {Weather} from './weather.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {Pass,FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js';
@@ -204,10 +204,10 @@ export function initMaterials(){makeTextures();propMat=ownColour(mkProp(THREE.Fr
 function natural(c,n){const [r,g,b]=c,mx=Math.max(r,g,b),w=clamp((g-Math.max(r,b)*.93)/.08)*clamp(((mx-Math.min(r,g,b))/mx-.16)/.16);if(w<=0)return c;const l=r*.3+g*.6+b*.1,k=.5+.5*Math.sin(n*5);return [r+(l*(.86+.16*k)-r)*.62*w,g+(l*(1.02+.02*k)-g)*.62*w,b+(l*(.5+.04*k)-b)*.62*w]}
 export function* paintMap(hf,paint,id){ // color texture on canvas
  const def=hf.def,bed=seabed({...def,id},hf),S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const im=g.createImageData(S,S),D=im.data;
- for(let j=0;j<S;j++,j%16||(yield))for(let i=0;i<S;i++){const x=(i+.5)/S*def.size-hf.half,z=(j+.5)/S*def.size-hf.half,h=hf.at(x,z),k=(j*S+i)*4;let col;
+ for(let j=0;j<S;j++,j%8||(yield))for(let i=0;i<S;i++){const x=(i+.5)/S*def.size-hf.half,z=(j+.5)/S*def.size-hf.half,h=hf.at(x,z),k=(j*S+i)*4;let col;
   if(h<-1)col=h<-18?def.color(-2.5,0,x,z,0):bed.color(h,x,z);else{const n=fbm(x*.008,z*.008,3)*1.6;col=natural(def.color(h,hf.slope(x,z),x,z,n),n)}
   D[k]=clamp(col[0])*255;D[k+1]=clamp(col[1])*255;D[k+2]=clamp(col[2])*255;D[k+3]=255}
- g.putImageData(im,0,0);yield;const c2=document.createElement('canvas');c2.width=c2.height=2048;const g2=c2.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(c,0,0,2048,2048);
+ g.putImageData(im,0,0);yield;const c2=document.createElement('canvas');c2.width=c2.height=2048;yield;const g2=c2.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(c,0,0,2048,2048);yield;
  g2.setTransform(2048/def.size,0,0,2048/def.size,1024,1024);paint&&paint(g2);
  const t=new THREE.CanvasTexture(c2);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;t.canvas2=c2;return t}
 const CH=64,NC=GRID/CH;let IDX=null;
@@ -408,6 +408,11 @@ class ScenePass extends Pass{
  render(R,wb,rb){const a=R.autoClear;R.autoClear=false;R.setRenderTarget(this.renderToScreen?null:rb);R.clear();this.g.paint();R.autoClear=a}
 }
 const _hz=new THREE.Vector3();
+// A shader costs a stutter to build, so none is ever thrown away: the last material that uses one stays, unseen, and
+// whatever needs the same shader later finds it ready
+function keepPrograms(r){const P=THREE.Material.prototype,off=P.dispose;if(P.kept)return;P.kept=new Set();P.dispose=function(){const L=r.properties.has(this)&&r.properties.get(this).programs;if(L)for(const p of L.values())if(p.usedTimes<2){
+  if(this.uniforms){const o={};for(const k in this.uniforms){const u=this.uniforms[k],t=u?.value,n=t?.isDataTexture?t.image?.data?.byteLength||0:0;o[k]=n>1.2e6?{value:null}:u}this.uniforms=o;r.properties.get(this).uniforms=o}
+  P.kept.add(this);return}P.kept.delete(this);off.call(this)}}
 export class Gfx{
  // the neighbouring region first, seen from where the camera is in its own coordinates, then everything here on top
  paint(){const R=this.r,c=this.cam,n=this.near,ac=R.autoClear;R.autoClear=false;if(n?.ready){const [x,z]=n.off(),k=n.cam;k.copy(c,false);k.position.set(c.position.x-x,c.position.y,c.position.z-z);k.quaternion.copy(c.quaternion);k.updateMatrixWorld();this.alone(n.world,k,x,z)}R.render(this.scene,c);R.autoClear=ac}
@@ -420,15 +425,27 @@ export class Gfx{
  built(){return this.r.info.programs.every(p=>p.isReady())}
  dotUp(){this.dot=new THREE.WebGLRenderTarget(4,4);this.dotCam=new THREE.PerspectiveCamera(60,1,1,9e3);this.dotCam.position.set(0,2500,0);this.dotCam.lookAt(0,0,0);this.dotCam.updateMatrixWorld()}
  // everything on stage at the start of a flight, seen or not, so that nothing has to be built when it first comes into view
- prime(){for(const _ of this.compile([this.scene]));}
+ prime(w){for(const _ of this.compile([this.scene]));if(w&&this.shaded!==w){this.shaded=w;this.dot||this.dotUp();for(const _ of this.shades(w));}const q=this.night?.sm;if(q&&this.primed!==q){this.primed=q;const R=this.r,t=R.getRenderTarget();R.setRenderTarget(this.dot);R.compile(q,this.dotCam);R.setRenderTarget(t)}}
+ // Send a big picture to the graphics card a strip at a time, a yield after each: whole maps in one go are what the eye
+ // catches as a hitch
+ *feed(t){const R=this.r,gl=R.getContext(),I=t.image,d=I?.data,c=typeof HTMLCanvasElement!=='undefined'&&I instanceof HTMLCanvasElement,W=I?.width,H=I?.height,F={[THREE.RedFormat]:[gl.RED,1],[THREE.RGBAFormat]:[gl.RGBA,4]}[t.format],T={[THREE.UnsignedByteType]:gl.UNSIGNED_BYTE,[THREE.HalfFloatType]:gl.HALF_FLOAT,[THREE.FloatType]:gl.FLOAT}[t.type],B=(F?.[1]||4)*(d?.BYTES_PER_ELEMENT||1);
+  if(!F||!T||!(c||d&&!t.flipY)||W*H*B<2.6e6||t.mipmaps.length||R.properties.has(t)&&R.properties.get(t).__webglTexture){R.initTexture(t);yield'rest';return}
+  t.source.dataReady=false;R.initTexture(t);t.source.dataReady=true;const id=R.properties.get(t).__webglTexture,s=R.state,n=Math.max(16,Math.floor(2.1e6/(W*B)));let g=null;if(c){const q=document.createElement('canvas');q.width=W;q.height=n;g=q.getContext('2d')}
+  for(let y=0;y<H;y+=n){yield'rest';if(R.properties.get(t).__webglTexture!==id)return;const k=Math.min(n,H-y);let src=d;if(c){g.globalCompositeOperation='copy';g.drawImage(I,0,y,W,k,0,0,W,k);src=k===n?g.canvas:g.getImageData(0,0,W,k)}
+   s.activeTexture(gl.TEXTURE0);s.bindTexture(gl.TEXTURE_2D,id);s.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,t.flipY);s.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,t.premultiplyAlpha);s.pixelStorei(gl.UNPACK_ALIGNMENT,t.unpackAlignment);
+   if(c)gl.texSubImage2D(gl.TEXTURE_2D,0,0,t.flipY?H-y-k:y,F[0],T,src);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,W,k,F[0],T,d.subarray(y*W*F[1],(y+k)*W*F[1]))}
+  if(t.generateMipmaps){yield'rest';if(R.properties.get(t).__webglTexture!==id)return;s.activeTexture(gl.TEXTURE0);s.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D)}yield'rest'}
  // hand a finished island to the graphics card a piece at a time, drawn into one corner pixel, so nothing stutters when it appears
- *warm(w,extra=[]){const R=this.r;for(const k of['uCol','uTS','uCan','uSea','uSeaO','uHt','uHtF']){const t=w.env[k];if(t&&!t.isRenderTargetTexture){R.initTexture(t);yield'rest'}}
+ *warm(w,extra=[]){const R=this.r;for(const k of['uCol','uTS','uCan','uSea','uSeaO','uHt','uHtF']){const t=w.env[k];if(t&&!t.isRenderTargetTexture)yield*this.feed(t)}
   const L=[];w.root.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine)&&o.geometry)L.push(o)});yield*this.compile([w.root,...extra]);for(let k=0;k<600&&!this.built();k++)yield'rest';
+  // the first question about a new shader waits for the card to catch up, so many are asked at once
+  {const all=R.extensions.has('KHR_parallel_shader_compile')?10:2;if(all<10)for(let k=0;k<40;k++)yield'rest';let n=0;for(const p of R.info.programs)if(!p.asked){p.asked=1;p.getUniforms();p.getAttributes();if(++n%all===0)yield'rest'}yield'rest'}
   // first the things that cast shadows, one of each sort: their shadow programs are built in this step
-  const used=new Set(),kinds=new Map();for(const o of L)if(o.castShadow&&o.isMesh){const m=[].concat(o.material)[0],k=[!!m.map&&(m.alphaTest>0),m.alphaTest>0,o.isInstancedMesh,m.side,o.customDepthMaterial?.uuid,!!o.geometry.attributes.uv].join();if(!kinds.has(k))kinds.set(k,o)}
-  for(const o of kinds.values()){yield*this.dab(w,[o],true)}
+  yield*this.shades(w);const used=new Set();
   let i=0;while(i<L.length){let n=0;const S=[];let fresh=0;while(i<L.length&&n<60000&&S.length<20&&fresh<3){const o=L[i++];S.push(o);n+=o.geometry.attributes.position?.count||0;for(const m of[].concat(o.material)){if(!used.has(m)){used.add(m);fresh++}for(const k of['map','emissiveMap'])if(m[k]&&m[k].image)R.initTexture(m[k])}}
    yield*this.dab(w,S)}}
+ // one of each sort of thing that throws a shadow: their shadow shaders are made here, not when the first one comes near
+ *shades(w){const kinds=new Map();w.root.traverse(o=>{if(o.isMesh&&o.geometry&&o.castShadow){const m=[].concat(o.material)[0],k=[!!m.map&&(m.alphaTest>0),m.alphaTest>0,o.isInstancedMesh,m.side,o.customDepthMaterial?.uuid,!!o.geometry.attributes.uv].join();if(!kinds.has(k))kinds.set(k,o)}});for(const o of kinds.values())yield*this.dab(w,[o],true)}
  // draw a few things of an island into one corner pixel
  *dab(w,S,shadow){const R=this.r;
    {const on=new Set(S),was=S.map(o=>o.frustumCulled),hid=[];w.root.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine)&&!on.has(o)&&o.layers.mask){hid.push([o,o.layers.mask]);o.layers.mask=0}});S.forEach(o=>o.frustumCulled=false);const t=R.getRenderTarget();if(!w.root.parent)this.scene.add(w.root);R.setRenderTarget(this.dot);this.alone(w,this.dotCam,0,0,shadow);R.setRenderTarget(t);S.forEach((o,i)=>o.frustumCulled=was[i]);hid.forEach(q=>q[0].layers.mask=q[1]);yield'rest'}}
@@ -436,7 +453,7 @@ export class Gfx{
  puffs(){return this.puff||(this.puff=(c=>{this.scene.add(c.mesh);return c})(new Puffs()))}
  // gx: gives the player's own choices from the graphics page
  constructor(canvas,quality='high',gx=()=>({})){this.gx=gx;this.canvas=canvas;const r=this.r=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',logarithmicDepthBuffer:false});
-  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.NoToneMapping;r.outputColorSpace=THREE.LinearSRGBColorSpace;r.info.autoReset=false;
+  r.debug.checkShaderErrors=typeof DEV!=='undefined'&&DEV;/* asking about errors makes the game wait for the card each time */keepPrograms(r);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.NoToneMapping;r.outputColorSpace=THREE.LinearSRGBColorSpace;r.info.autoReset=false;
   this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(60,1,.35,16000);
   this.sky=makeSky();this.scene.add(this.sky);
   this.sun=new THREE.DirectionalLight('#fff',3);this.sun.castShadow=true;this.scene.add(this.sun,this.sun.target);this.hemi=new THREE.HemisphereLight('#fff','#888',.5);this.scene.add(this.hemi);
@@ -493,7 +510,9 @@ export class Gfx{
  async textures(){const t=this.Q.tex,S=[512,1024,1024][t],N=[256,512,1024][t];if(this.texS===S+'/'+N)return;await Promise.all([loadImages(),loadHuman()]);const a=buildArrays(S,N,[1,2,4][t]);U.uAlb.value?.dispose();U.uNor.value?.dispose();U.uAlb.value=a.alb;U.uNor.value=a.nor;U.uMean.value=a.mean;if(!this.texS){setAtlas(leafAtlas(512));this.grassT=grassAtlas(384)}this.texS=S+'/'+N}
  // everything about one island that its shaders read. It goes live with use()
  landMaps(hf){for(const J=this.landJob(hf);;){const q=J.next();if(q.done)return q.value}}
- *landJob(hf){const env={hf,uHtF:floatHeights(hf)};yield'rest';env.uHt=halfHeights(hf);env.nm=lightTarget();env.sh=shadeTarget();yield'rest';env.rel=bakeRelief(this.r,env.uHt,hf,this.Q.tex?2048:1024);env.uRel=env.rel.texture;env.uNM=env.nm.texture;env.uSh=env.sh.texture;return env}
+ *landJob(hf,slow){const env={hf,uHtF:floatHeights(hf)};yield'rest';env.uHt=yield*halfHeights(hf);yield;env.nm=lightTarget();env.sh=shadeTarget();yield'rest';env.rel=yield*reliefJob(this.r,env.uHt,hf,this.Q.tex?2048:1024,slow?12:1);env.uRel=env.rel.texture;env.uNM=env.nm.texture;env.uSh=env.sh.texture;return env}
+ // the same over a few frames, into spare maps that take the place of the old ones when they are done
+ *sunSlow(env){const S=this.spare||(this.spare={nm:lightTarget(),sh:shadeTarget()}),at=U.uSun.value.clone();yield*sunJob(this.r,env.hf,env.uHtF,at,S.nm,S.sh,8);if(!env.nm)return;const live=U.uNM.value===env.nm.texture,o={nm:env.nm,sh:env.sh};env.nm=S.nm;env.sh=S.sh;env.uNM=S.nm.texture;env.uSh=S.sh.texture;if(live){U.uNM.value=env.uNM;U.uSh.value=env.uSh}this.spare=o;env.sunAt=(env.sunAt||new THREE.Vector3()).copy(at)}
  sunOn(env){bakeSun(this.r,env.hf,env.uHtF,U.uSun.value,env.nm,env.sh);env.sunAt=(env.sunAt||new THREE.Vector3()).copy(U.uSun.value)}
  freeLand(env){for(const t of[env.uHtF,env.uHt,env.nm,env.sh,env.rel,env.lit])t?.dispose()}
  // swap the live island values for another set; returns what was there before
@@ -504,7 +523,9 @@ export class Gfx{
   U.uSunCol.value.copy(t.sun).multiplyScalar(t.si);U.uZen.value.copy(t.zen);U.uHor.value.copy(t.hor);U.uGlow.value.copy(t.glow);U.uFogD.value=t.fog;U.uNight.value=t.night;U.uAmb.value=t.amb;U.uCloudT.value.copy(t.cloud);U.uCloudS.value.copy(t.cshade);U.uCShadow.value=t.csh;U.uSoft.value=t.soft||0;U.uCov.value=t.cov;U.uUp.value.copy(t.up);(this.up0||(this.up0=C('#000'))).copy(t.up);
   this.sun.color.copy(t.sun);this.sun.intensity=t.si;this.hemi.color.copy(t.hs);this.hemi.groundColor.copy(t.hg);this.hemi.intensity=t.amb*1.7;U.uHemiS.value.copy(t.hs).multiplyScalar(t.amb*.62);U.uHemiG.value.copy(t.hg).multiplyScalar(t.amb*.5);this.grade.uniforms.uExp.value=t.exp;this.wx?.snap()}
  // what shiny things reflect
- glare(){if(this.env)this.env.dispose();this.env=this.pm.fromScene(this.envS,0,.1,100);this.scene.environment=this.env.texture;this.scene.environmentIntensity=.55}
+ // The glow of the sky on things. It is always the same texture, or every material would have to be looked at again
+ *glareSlow(){const p=this.pm,g=p._cubeMapGenerator,L=[];if(!p.own||!g){this.glare();return}g.render=(t,l,m)=>{const v={};for(const k in m.uniforms)v[k]=m.uniforms[k].value;L.push([t,l,m,v])};try{p.fromScene(this.envS,0,.1,100)}finally{delete g.render}yield;for(const [t,l,m,v] of L){for(const k in v)m.uniforms[k].value=v[k];g.render(t,l,m);yield}}
+ glare(){const p=this.pm;if(!p.own){const a=p._allocateTarget;p._allocateTarget=()=>p.own||(p.own=a.call(p))}this.env=p.fromScene(this.envS,0,.1,100);this.scene.environment=this.env.texture;this.scene.environmentIntensity=.55}
  frame(dt,focus,shadowR=70){cover(U.uCov.value,U.uClK.value);if(this.puff){this.puff.mesh.visible=!this.Q.vol;if(!this.Q.vol)this.puff.update(this.cam.position,this.sky3.base)}shadowR*=this.Q.shr;const c=this.cam;{const n=clamp(focus.distanceTo(c.position)*.08,.35,.9);if(Math.abs(n-c.near)>.04){c.near=n;c.updateProjectionMatrix()}}U.uTime.value+=dt;this.water.position.set(c.position.x,0,c.position.z);
   const s=this.sun.shadow.camera;if(this.sr!==shadowR){this.sr=shadowR;s.left=s.bottom=-shadowR;s.right=s.top=shadowR;s.near=1;s.far=1200;s.updateProjectionMatrix()}
   U.uShR.value.set(focus.x,focus.y,focus.z,this.Q.sh?shadowR:.01);const tx=shadowR*2/this.sun.shadow.mapSize.x;/* the slack that keeps surfaces from shading themselves follows the size of a shadow pixel: a fixed one tore shadows loose from feet and wheels */this.sun.shadow.normalBias=clamp(tx*1.3,.035,.6);this.sun.shadow.bias=-clamp(tx*.9,.03,.48)/1199;const f=focus;const L=U.uSun.value;/* texel snap */const m=this._m||(this._m=new THREE.Matrix4());m.lookAt(L,new THREE.Vector3(),new THREE.Vector3(0,1,0));const inv=m.clone().transpose();const p=f.clone().applyMatrix4(inv);p.x=Math.round(p.x/tx)*tx;p.y=Math.round(p.y/tx)*tx;p.applyMatrix4(m);this.sun.target.position.copy(p);this.sun.position.copy(p).addScaledVector(L,600);

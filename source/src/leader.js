@@ -9,6 +9,8 @@ export class Leader{
   // never through a hillside, whatever the line says; inside a cave the line is right as it is
   for(const p of L)if(!w.inTunnel?.({x:p[0],y:p[1],z:p[2]}))p[1]=Math.max(p[1],Math.max(0,w.hf.at(p[0],p[2]))+(o.agl||16));
   for(let k=0;k<3;k++)for(let i=1;i<L.length-1;i++)L[i][1]=Math.max(L[i][1],(L[i-1][1]+L[i+1][1])/2);
+  // somebody who shows the way climbs early and gently, so that a pilot who only watches them clears the hill too
+  if(this.mode==='follow'){const K=.27,D=(a,b)=>Math.hypot(L[a][0]-L[b][0],L[a][2]-L[b][2])*K;for(let i=1;i<L.length;i++)L[i][1]=Math.max(L[i][1],L[i-1][1]-D(i,i-1));for(let i=L.length-2;i>=0;i--)L[i][1]=Math.max(L[i][1],L[i+1][1]-D(i,i+1))}
   this.S=[0];for(let i=1;i<L.length;i++)this.S.push(this.S[i-1]+Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1],L[i][2]-L[i-1][2]));this.len=this.S[this.S.length-1];
   this.s=o.ahead??60;this.va=this.v0;this.t=0;this.with=0;this.all=0;this.d=0;this.side=1;this.done=false;this.lead=0;this.kind='stunt';this.p={x:0,y:0,z:0};this.v={x:0,y:0,z:0};this.h=0;this.pitch=0;this.bank=0;this.thr=.9;this.grounded=false;this.crashed=false;this.rolling=0;this.pose(0)}
  get speed(){return this.va}

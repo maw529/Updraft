@@ -202,11 +202,11 @@ export const REGIONS={...ISLANDS,...MORE};
 
 export const GRID=768;
 // runways are levelled last, so no neighbouring slope or plateau can spread over the tarmac
-function levelRunway(hf){const R=hf.def.runway,a=R.hdg*D2R,s=Math.sin(a),c=-Math.cos(a),n=GRID+1,m=hf.cell*1.5+6;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*hf.cell-hf.half-R.p[0],z=j*hf.cell-hf.half-R.p[1];if(x*x+z*z>16e4)continue;const u=Math.max(0,Math.abs(x*s+z*c)-R.len/2-m),v=Math.max(0,Math.abs(-x*c+z*s)-R.w/2-m),d=hyp(u,v);if(d<44){const k=j*n+i;hf.H[k]=lerp(R.h,hf.H[k],ss(0,44,d))}}}
+function* levelRunway(hf){const R=hf.def.runway,a=R.hdg*D2R,s=Math.sin(a),c=-Math.cos(a),n=GRID+1,m=hf.cell*1.5+6;for(let j=0;j<n;j++){if(j%128===127)yield;for(let i=0;i<n;i++){const x=i*hf.cell-hf.half-R.p[0],z=j*hf.cell-hf.half-R.p[1];if(x*x+z*z>16e4)continue;const u=Math.max(0,Math.abs(x*s+z*c)-R.len/2-m),v=Math.max(0,Math.abs(-x*c+z*s)-R.w/2-m),d=hyp(u,v);if(d<44){const k=j*n+i;hf.H[k]=lerp(R.h,hf.H[k],ss(0,44,d))}}}}
 export class HeightField{
  constructor(def,later){this.def=def;this.size=def.size;this.half=def.size/2;this.n=GRID;this.cell=def.size/GRID;const n=GRID+1;this.H=new Float32Array(n*n);if(!later)for(const _ of this.grow());}
  // worked out a few rows at a time, so an island can take shape while another is being flown over
- *grow(){const def=this.def,n=GRID+1,H=this.H;for(let j=0;j<n;j++){if(j%6===5)yield;for(let i=0;i<n;i++){const x=i*this.cell-this.half,z=j*this.cell-this.half;let h=def.height(x,z);const e=Math.max(Math.abs(x),Math.abs(z))/this.half;if(e>.9)h=lerp(h,-46,ss(.9,.99,e));H[j*n+i]=h}}yield;carveRoads(this);yield;levelRunway(this)}
+ *grow(){const def=this.def,n=GRID+1,H=this.H;for(let j=0;j<n;j++){if(j%3===2)yield;for(let i=0;i<n;i++){const x=i*this.cell-this.half,z=j*this.cell-this.half;let h=def.height(x,z);const e=Math.max(Math.abs(x),Math.abs(z))/this.half;if(e>.9)h=lerp(h,-46,ss(.9,.99,e));H[j*n+i]=h}}yield;yield*carveRoads(this);yield;yield*levelRunway(this)}
  at(x,z){const n=GRID+1,u=(x+this.half)/this.cell,v=(z+this.half)/this.cell;if(u<0||v<0||u>=GRID||v>=GRID)return -46;const i=u|0,j=v|0,a=u-i,b=v-j,H=this.H,k=j*n+i;
   const h00=H[k],h10=H[k+1],h01=H[k+n],h11=H[k+n+1];return a+b<=1?h00+(h10-h00)*a+(h01-h00)*b:h11+(h01-h11)*(1-a)+(h10-h11)*(1-b)}
  normal(x,z,o){const e=this.cell*.6,a=this.at(x-e,z),b=this.at(x+e,z),c=this.at(x,z-e),d=this.at(x,z+e);const nx=a-b,ny=2*e,nz=c-d,l=1/Math.sqrt(nx*nx+ny*ny+nz*nz);o.x=nx*l;o.y=ny*l;o.z=nz*l;return o}

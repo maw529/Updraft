@@ -6,11 +6,12 @@ import {Race,autopilot} from './race.js';
 import {Tricks} from './tricks.js';
 import {CLASSES} from './missions.js';
 import {Leader} from './leader.js';
+import {skillOf,nudge} from './skill.js';
 addRide('stunt',Stunt);
 const D3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 export class Mission{
- constructor(def,w,pilot,o={}){this.d=def;this.w=w;this.pilot=pilot;this.t=0;this.ev=[];this.state='play';this.dmg=0;this.items=[];this.shots=[];this.rocks=[];this.endT=0;this.free=!!def.free;
-  const g=(x,z)=>Math.max(0,w.hf.at(x,z));def.prep?.(w);w.solids.all.forEach(c=>{if(c.tmp)c.dead=true});w.pads=[];w.thermals=(def.thermals||[]).map(t=>({x:t[0],z:t[1],r:t[2],s:t[3],top:t[4]}));const wd=def.wind||[1.2,.6,.3];w.windBase={x:wd[0],z:wd[1],gust:wd[2],ridge:def.v==='glider'?1.1:.5};
+ constructor(def,w,pilot,o={}){const K=this.k=skillOf(o.skill);if(def.par&&K.par!==1)def={...def,par:def.par.map(p=>Math.round(p*K.par))};this.d=def;this.w=w;this.pilot=pilot;this.t=0;this.ev=[];this.state='play';this.dmg=0;this.items=[];this.shots=[];this.rocks=[];this.endT=0;this.free=!!def.free;
+  const g=(x,z)=>Math.max(0,w.hf.at(x,z));def.prep?.(w);w.solids.all.forEach(c=>{if(c.tmp)c.dead=true});w.pads=[];w.thermals=(def.thermals||[]).map(t=>({x:t[0],z:t[1],r:t[2],s:t[3],top:t[4]}));const wd=def.wind||[1.2,.6,.3];const kw=Math.min(1.25,(1+K.wind)/2);w.windBase={x:wd[0]*kw,z:wd[1]*kw,gust:wd[2]*K.wind,ridge:def.v==='glider'?1.1:.5};
   // landing
   // in the story nobody waits at a landing pad out in the wild; at home on Isla Marisol the club does
   w.quiet=!!def.story&&w.id!=='marisol';
@@ -20,9 +21,9 @@ export class Mission{
   // vehicle
   let s=def.start;if(def.cannon){let p=def.cannon.p;if(p==='rushFoot')p=[w.def.spots.rushmore[0],w.def.spots.rushmore[1]+128];this.cannon={x:p[0],y:g(...p),z:p[1],hdg:def.cannon.hdg};s={p:[p[0],g(...p),p[1]],hdg:def.cannon.hdg}}
   const V=VEH[def.v];const off={glider:1.62,belt:.92,gyro:1.05,bird:.95,diver:.95,hopper:1.55,shell:0,plane:1.6,stunt:1.3}[def.v];let y=s.p[1];if(y===null)y=w.ground(s.p[0],s.p[2],1e4).y+off;
-  this.v=new V(w,{p:[s.p[0],y,s.p[2]],hdg:s.hdg||0,air:s.air,spd:s.spd,pilot,fuel:def.fuel||1,tank:def.tank,inf:this.free||!!def.ball});if(def.fuelStart)this.v.fuel=def.fuelStart;if(def.v==='belt'&&!s.air)this.v.grounded=true;
+  this.v=new V(w,{p:[s.p[0],y,s.p[2]],hdg:s.hdg||0,air:s.air,spd:s.spd,pilot,fuel:def.fuel||1,tank:def.tank,inf:this.free||!!def.ball});this.v.soft=K.soft*(def.soft||1);this.v.lean=K.lean;this.v.burn=K.fuel;if(def.fuelStart)this.v.fuel=def.fuelStart;if(def.v==='belt'&&!s.air)this.v.grounded=true;
   this.rings=def.rings?def.rings(w):[];this.rings.forEach((r,i)=>{r.i=i;r.on=!r.hidden;r.done=false;r.t=0;
-   if(!w.inTunnel?.({x:r.p[0],y:r.p[1],z:r.p[2]}))for(let k=0;k<30;k++){let bad=false;for(let a=0;a<12&&!bad;a++){const q=a/12*TAU,c=Math.cos(q)*r.r;if(w.solids.hit(r.p[0]+Math.cos(r.h)*c,r.p[1]+Math.sin(q)*r.r,r.p[2]+Math.sin(r.h)*c,.6))bad=true}if(!bad)break;r.p[1]+=4}});this.nRing=this.rings.filter(r=>r.kind!=='t').length;
+   if(!w.inTunnel?.({x:r.p[0],y:r.p[1],z:r.p[2]}))for(let k=0;k<30;k++){let bad=false;for(let a=0;a<12&&!bad;a++){const q=a/12*TAU,c=Math.cos(q)*r.r;if(w.solids.hit(r.p[0]+Math.cos(r.h)*c,r.p[1]+Math.sin(q)*r.r,r.p[2]+Math.sin(r.h)*c,.6))bad=true}if(!bad)break;r.p[1]+=4}if(K.ring!==1)this.fitRing(r,K.ring)});this.nRing=this.rings.filter(r=>r.kind!=='t').length;
   // story flights with a ring for a finishing line: it only opens once all the others are done, however near the start it stands
   if(def.story&&def.goalRing&&this.rings.length>1){const r=this.rings[this.rings.length-1];r.on=false;r.last=true}
   this.balloons=(def.balloons?def.balloons(w):[]).map(b=>this.mkB(b));this.nBal=this.balloons.reduce((a,b)=>a+1+(b.split||0),0);this.popped=0;
@@ -31,15 +32,28 @@ export class Mission{
   this.photos=(def.photos||[]).map(k=>({k,best:0}));this.film=def.film||0;this.album=[];
   if(def.ball){const b=def.ball;this.ball={x:b.p[0],z:b.p[1],y:g(...b.p)+b.r+.5,r:b.r,vx:0,vy:0,vz:0,rx:0,rz:0};this.goal={x:def.goal.p[0],z:def.goal.p[1],y:g(...def.goal.p),r:def.goal.r}}
   if(def.boss){const b=def.boss,p=b.path[0];this.boss={lure:b.lure,hp:b.hp,max:b.hp,x:p[0],z:p[1],y:b.sea?0:g(...p),h:0,i:1,st:'walk',t:0,path:b.path,sea:b.sea,inv:0,dive:0,step:0,key:0}}
-  this.dips=(def.dips?def.dips(w):[]).map((p,i)=>({x:p[0],z:p[1],y:0,r:p[2]||26,done:false,i}));this.fires=(def.fires?def.fires(w):[]).map((p,i)=>({x:p[0],z:p[1],y:g(p[0],p[1]),r:p[2]||22,out:false,i}));this.drops=[];
+  this.dips=(def.dips?def.dips(w):[]).map((p,i)=>({x:p[0],z:p[1],y:0,r:(p[2]||26)*(K.ring>1?1.25:1),done:false,i}));this.fires=(def.fires?def.fires(w):[]).map((p,i)=>({x:p[0],z:p[1],y:g(p[0],p[1]),r:(p[2]||22)*(K.ring>1?1.25:1),out:false,i}));this.drops=[];
   if(def.boards){this.boards=def.boards(w).map(p=>({x:p[0],y:def.abs?p[1]:g(p[0],p[2])+p[1],z:p[2],r:10,mv:p[3]||0,x0:p[0],z0:p[2],best:0,done:false}));this.boards.forEach(b=>{b.h=Math.atan2(b.x-this.cannon.x,-(b.z-this.cannon.z))});this.bi=0;this.left=def.shots;this.aimAt()}
   if(def.forms){this.forms=def.forms.map((n,i)=>({n,i,held:0,done:false}));this.fi=0;this.mkForm()}
   // places to go to: fly past, hover at, or land beside
-  this.visits=(def.visits?def.visits(w):[]).map((q,i)=>{const [x,y,z]=q.p;return {...q,x,y:y===null?w.ground(x,z,1e4).y+(q.land?0:q.up||9):y,z,r:q.r||12,i,t:0,done:false}});this.visI=0;if(def.lead)this.lead=new Leader(w,this,def.lead);
+  this.visits=(def.visits?def.visits(w):[]).map((q,i)=>{const [x,y,z]=q.p;return {...q,x,y:y===null?w.ground(x,z,1e4).y+(q.land?0:q.up||9):y,z,r:(q.r||12)*(K.ring>1?1.25:1),i,t:0,done:false}});this.visI=0;if(def.lead)this.lead=new Leader(w,this,def.lead.mode==='beat'?{...def.lead,v:def.lead.v*K.rival}:{...def.lead,near:(def.lead.near||130)*(K.ring>1?1.2:1)});
   this.maxAlt=0;this.reached=false;this.airT=0;this.started=false;
-  if(def.race)this.race=new Race(w,this,{cup:def.cup||0,seed:def.seed});else if(this.free&&!['hopper','diver','shell'].includes(def.v)){this.tricks=new Tricks(w,this.v,{show:!!def.show});if(def.show)this.show={t:def.show,left:def.show}}}
+  if(def.race)this.race=new Race(w,this,{cup:def.cup||0,seed:def.seed,pace:K.cup});else if(this.free&&!['hopper','diver','shell'].includes(def.v)){this.tricks=new Tricks(w,this.v,{show:!!def.show});if(def.show)this.show={t:def.show,left:def.show}}}
  // carried over to the neighbouring island in mid-flight
  move(w,def){this.d=def;this.w=this.v.w=w;w.pads=[];w.thermals=(def.thermals||[]).map(t=>({x:t[0],z:t[1],r:t[2],s:t[3],top:t[4]}));const b=this.v.kind==='glider'?1.1:.5;w.windBase={x:1.6,z:.8,gust:.3,ridge:b};if(this.tricks)this.tricks.move(w);if(def.start)this.shots.length=this.drops.length=0}
+ // ---------------------------------------------------------------- places to carry on from after a crash (story flights only)
+ // each step forward is remembered with where the pilot was; a flight beside somebody is remembered every so often instead
+ keep(){const d=this.d,v=this.v;if(!d.story||this.free||this.race||this.pads.length||this.balloons.length||this.forms||this.boards||this.goalPad||v.crashed)return;
+  const L=this.lead,follow=L?.mode==='follow',n=follow?(L.d<L.near?Math.floor(this.t/25):0):this.rings.filter(r=>r.done).length+this.visI+this.dips.filter(q=>q.done).length+this.fires.filter(q=>q.out).length+(this.boss&&!this.boss.lure?this.boss.max-this.boss.hp:0)+this.targets.filter(q=>q.hit).length+(this.reached?1:0);
+  if(n<=(this.cpN||0))return;this.cpN=n;const p=v.p,w=this.w,wing=['plane','stunt','gyro','bird','glider'].includes(v.kind),air=!v.grounded||wing;let y=p.y;
+  // the next few seconds have to be clear, or the first thing they would do is crash again
+  if(wing&&!w.inTunnel?.(p)){const V=Math.max(20,v.va||20);for(let t=0;t<=5;t+=.5)y=Math.max(y,w.ground(p.x+Math.sin(v.h)*V*t,p.z-Math.cos(v.h)*V*t,1e4).y+v.off+(v.kind==='glider'?14:22))}
+  const of=this.objList().find(o=>o.of>1);this.cp={say:of&&!of.pc?`${of.n} of ${of.of}`:'',t:this.t,dmg:this.dmg,fresh:this.fresh||0,start:{p:[p.x,y,p.z],hdg:v.h/D2R,air,spd:wing?Math.max(v.va||0,{plane:36,stunt:48,gyro:32,bird:14,glider:14}[v.kind]):undefined},fuel:v.fuel,tank:v.tank,rings:this.rings.map(r=>r.done),visI:this.visI,dips:this.dips.map(q=>q.done),fires:this.fires.map(q=>[q.out,q.acc]),hits:this.targets.map(q=>q.hit),reached:this.reached,maxAlt:this.maxAlt,boss:this.boss&&{hp:this.boss.hp,x:this.boss.x,z:this.boss.z,h:this.boss.h,i:this.boss.i},lead:L&&{s:L.s,va:L.va,ps:L.ps,t:L.t,with:L.with,all:L.all,done:L.done,won:L.won,lead:L.lead}}}
+ carryOn(c){const v=this.v;this.cp=c;this.t=c.t;this.airT=4;this.started=true;this.dmg=c.dmg;this.fresh=c.fresh=(c.fresh||0)+1;v.fuel=Math.max(c.fuel,.35);if(c.tank!==undefined)v.tank=c.tank;this.rings.forEach((r,i)=>{r.done=c.rings[i]});const l=this.rings[this.rings.length-1];if(l?.last&&this.rings.slice(0,-1).every(r=>r.done))l.on=true;
+  for(let i=0;i<c.visI;i++){this.visits[i].done=true;this.visits[i].on?.(this.w)}this.visI=c.visI;this.dips.forEach((q,i)=>{q.done=c.dips[i]});this.fires.forEach((q,i)=>{[q.out,q.acc]=c.fires[i]});this.targets.forEach((q,i)=>{q.hit=c.hits[i]});this.reached=c.reached;this.maxAlt=c.maxAlt;if(c.boss)Object.assign(this.boss,c.boss);if(c.lead){Object.assign(this.lead,c.lead);this.lead.pose(0)}
+  this.cpN=0;this.keep();this.cp=c}
+ // a wider ring only as wide as the place allows
+ fitRing(r,k){const w=this.w,R=r.r;if(k<1){r.r=Math.max(4.5,R*k);return}for(const q of[k,(1+k)/2]){let ok=true;for(let a=0;a<16&&ok;a++){const u=a/16*TAU,c=Math.cos(u)*R*q,x=r.p[0]+Math.cos(r.h)*c,y=r.p[1]+Math.sin(u)*R*q,z=r.p[2]+Math.sin(r.h)*c;ok=!w.solids.hit(x,y,z,.6)&&y>Math.max(0,w.hf.at(x,z))+1&&!w.inTunnel?.({x,y,z})}if(ok){r.r=R*q;return}}}
  emit(t,d={}){this.ev.push({t,...d})}
  mkB(b){return {x:b.p[0],y:b.p[1],z:b.p[2],y0:b.p[1],r:b.r,c:b.c,split:b.split,bob:b.bob,pop:false,vx:b.vx||0,vy:b.vy||0,vz:b.vz||0,live:b.live||0,phase:b.p[0]*.7}}
  aimAt(){}
@@ -62,7 +76,7 @@ export class Mission{
   v.v.x=Math.sin(v.h)*v.va;v.v.z=-Math.cos(v.h)*v.va;v.v.y=c.vy;p.x+=v.v.x*dt;p.z+=v.v.z*dt;p.y=Math.max(p.y+c.vy*dt,w.ground(p.x,p.z,p.y).y+v.off+2);if(v.level)v.level();v.sx=v.bank/1.3;v.sy=0;return true}
  step(dt,i){this.t+=dt;if(this.race)return this.stepRace(dt,i);const v=this.v,p0={x:v.p.x,y:v.p.y,z:v.p.z};
   if(this.state!=='play'){if(v.crashed)this.tricks?.step(dt);if(this.show&&this.state==='crash')this.show.t-=dt;this.endT+=dt;if(v.crashed)this.tumble(dt);else if(this.cruise(dt));else if(this.show)v.step(dt,{x:0,y:0,a:true});else v.step(dt,{x:0,y:0,a:v.kind==='belt'&&!v.grounded&&this.state==='done',b:['gyro','plane','stunt'].includes(v.kind)});this.stepWorld(dt);return}
-  v.step(dt,i);if(!v.grounded){this.airT+=dt;this.started=true}this.maxAlt=Math.max(this.maxAlt,v.p.y);const p=v.p;
+  if(this.k.guard&&!this.lead?.done)i=nudge(this,i,dt);v.step(dt,i);if(!v.grounded){this.airT+=dt;this.started=true}this.maxAlt=Math.max(this.maxAlt,v.p.y);const p=v.p;
   if(this.w.hot&&D3(p,this.w.hot)<this.w.hot.r)v.crash('fire',9);
   if(this.w.lava&&this.onLava(p))v.crash('lava',9);
   // rings
@@ -95,6 +109,7 @@ export class Mission{
   if(this.d.dieAt&&this.t>this.d.dieAt&&!this.died){this.died=true;this.w.thermals.forEach(t=>t.off=true);this.emit('thermdie')}
   if(this.d.hold&&!this.h30&&this.t>this.d.hold-30){this.h30=1;this.emit('note',{m:'Thirty seconds to go. Set up your approach.'})}
   this.events();if(this.tricks){this.tricks.step(dt);if(this.show){this.show.t-=dt;if(this.show.t<=0&&this.state==='play'){this.tricks.bank();this.state='done';this.emit('showend')}}}
+  if(this.d.story&&this.state==='play')this.keep();
   if(this.d.goalObj&&this.state==='play'&&this.objDone())this.finish();
   if(this.goalPad&&v.grounded!==undefined){const q=this.goalPad;if(p.y-v.off<q.y+1.2&&hyp(p.x-q.x,p.z-q.z)<q.r&&v.sq>.8){this.accD=hyp(p.x-q.x,p.z-q.z);this.finish()}}
  }
@@ -128,8 +143,8 @@ export class Mission{
   if(b.st==='dead'){b.y=damp(b.y,g-(b.sea?14:0),.6,dt);return}
   const face=(x,z,k)=>{b.h+=clamp(wrapPi(Math.atan2(x,-z)-b.h),-k*dt,k*dt)};
   if(b.lure){const [gx,gz,gr]=b.lure,gd=hyp(gx-b.x,gz-b.z);b.gd0=b.gd0||gd;b.gd=gd;if(gd<gr&&this.state==='play'){this.led=true;this.emit('led');this.finish();return}
-   const sees=d<(b.sees||340);if(sees!==!!b.keen){b.keen=sees;this.emit(sees?'keen':'bored')}const w=b.w||(b.w=[b.x,b.z]),ux=dx/(d||1)*.6+(gx-b.x)/gd*.8,uz=dz/(d||1)*.6+(gz-b.z)/gd*.8,tx=sees?b.x+ux*200:w[0]+Math.sin(b.t*.3)*60,tz=sees?b.z+uz*200:w[1]+Math.cos(b.t*.3)*60;if(sees){w[0]=b.x;w[1]=b.z}const e=hyp(tx-b.x,tz-b.z),sp=sees?clamp(e*.09,7,21):8;if(e>16)face(tx-b.x,tz-b.z,1.5);b.x+=Math.sin(b.h)*sp*dt;b.z-=Math.cos(b.h)*sp*dt;b.step+=dt*sp*.13;b.ang=(b.ang||0)+dt;if(b.ang>8.5&&sees&&d<260){b.ang=0;this.emit('roar');const T=clamp(d/70,.8,3.4),y0=b.y+22;this.rocks.push({x:b.x,y:y0,z:b.z,vx:(v.p.x+v.v.x*T*.55-b.x)/T,vz:(v.p.z+v.v.z*T*.55-b.z)/T,vy:(v.p.y-y0)/T+4.5*T,t:0})}b.y=damp(b.y,g,8,dt);return}
-  if(b.st==='walk'){const q=b.path[b.i],ex=q[0]-b.x,ez=q[1]-b.z,e=hyp(ex,ez);const sp=(b.sea?17:13)+(b.max-b.hp)*2.5;face(ex,ez,1.8);if(e<10)b.i=(b.i+1)%b.path.length;b.x+=Math.sin(b.h)*sp*dt;b.z-=Math.cos(b.h)*sp*dt;b.step+=dt*sp*.13;if(b.t>3.4&&d<420){b.st='wind';b.t=0;this.emit('roar')}if(b.sea&&b.t>6){b.st='dive';b.t=0}}
+   const sees=d<(b.sees||340);if(sees!==!!b.keen){b.keen=sees;this.emit(sees?'keen':'bored')}const w=b.w||(b.w=[b.x,b.z]),ux=dx/(d||1)*.6+(gx-b.x)/gd*.8,uz=dz/(d||1)*.6+(gz-b.z)/gd*.8,tx=sees?b.x+ux*200:w[0]+Math.sin(b.t*.3)*60,tz=sees?b.z+uz*200:w[1]+Math.cos(b.t*.3)*60;if(sees){w[0]=b.x;w[1]=b.z}const e=hyp(tx-b.x,tz-b.z),sp=sees?clamp(e*.09,7,21):8;if(e>16)face(tx-b.x,tz-b.z,1.5);b.x+=Math.sin(b.h)*sp*dt;b.z-=Math.cos(b.h)*sp*dt;b.step+=dt*sp*.13;b.ang=(b.ang||0)+dt;if(b.ang>8.5/this.k.foe&&sees&&d<260){b.ang=0;this.emit('roar');const T=clamp(d/70,.8,3.4),y0=b.y+22;this.rocks.push({x:b.x,y:y0,z:b.z,vx:(v.p.x+v.v.x*T*.55-b.x)/T,vz:(v.p.z+v.v.z*T*.55-b.z)/T,vy:(v.p.y-y0)/T+4.5*T,t:0})}b.y=damp(b.y,g,8,dt);return}
+  if(b.st==='walk'){const q=b.path[b.i],ex=q[0]-b.x,ez=q[1]-b.z,e=hyp(ex,ez);const sp=(b.sea?17:13)+(b.max-b.hp)*2.5;face(ex,ez,1.8);if(e<10)b.i=(b.i+1)%b.path.length;b.x+=Math.sin(b.h)*sp*dt;b.z-=Math.cos(b.h)*sp*dt;b.step+=dt*sp*.13;if(b.t>3.4/this.k.foe&&d<420){b.st='wind';b.t=0;this.emit('roar')}if(b.sea&&b.t>6){b.st='dive';b.t=0}}
   else if(b.st==='wind'){face(dx,dz,3);if(b.t>1.1){b.st='throw';b.t=0;const T=clamp(d/85,.6,3.2);const n=1+(b.hp<3?1:0);for(let k=0;k<n;k++){const lead=.75+k*.3,tx=v.p.x+v.v.x*T*lead,ty=v.p.y+v.v.y*T*.6,tz=v.p.z+v.v.z*T*lead;const y0=b.y+22;this.rocks.push({x:b.x,y:y0,z:b.z,vx:(tx-b.x)/T,vz:(tz-b.z)/T,vy:(ty-y0)/T+4.5*T,t:0})}this.emit('throw')}}
   else if(b.st==='throw'){if(b.t>.9){b.st='walk';b.t=0}}
   else if(b.st==='ouch'){if(b.t>1.5){b.st=b.sea?'dive':'walk';b.t=0}}
@@ -165,7 +180,7 @@ export class Mission{
   if(P.first&&this.lead)add('First home',this.lead.won?0:P.first,P.first,this.lead.won?'the other pilot was quicker':'you were quicker');
   if(P.acc){let a;if(d.landRw)a=this.onRw?1-.55*clamp(this.accD/(this.landRw.w/2)):0;else if(this.land.strip){a=1-ss(.1,1,this.accD/60)}else a=1-ss(.06,1.25,this.accD/this.land.r);add('Accuracy',P.acc*a,P.acc,d.landRw?(this.onRw?far(this.accD).replace('from the centre','off the centre line'):'missed the runway'):far(this.accD))}
   if(P.imp){const im=this.landHit??9;const [a,b]=d.v==='gyro'||d.v==='plane'?[1.3,6]:d.v==='glider'?[1.5,6.5]:[2.2,10];const off=d.landRw&&!this.onRw?.4:1;add('Soft landing',P.imp*(1-ss(a,b,im))*off,P.imp,off<1?'off the runway':hit(this.landHit))}
-  if(this.dmg)L.push({k:'Bumps',v:-Math.min(20,Math.round(this.dmg)),m:0,note:'points off for hitting things'});return this.tot(L)}
+  if(this.fresh)L.push({k:'Fresh starts',v:-Math.min(25,this.fresh*5),m:0,note:`${this.fresh} from the last checkpoint`});if(this.dmg)L.push({k:'Bumps',v:-Math.min(20,Math.round(this.dmg)),m:0,note:'points off for hitting things'});return this.tot(L)}
  objNote(){const d=this.d,n=(a,b)=>`${a} of ${b}`;if(this.rings.length){const T=this.rings.filter(r=>r.kind==='t'),m=this.rings.filter(r=>r.kind!=='t'),k=a=>a.filter(r=>r.done).length;return n(k(m),m.length)+(T.length?`, timed bonus rings ${n(k(T),T.length)}`:'')+(m.some(r=>r.kind==='b'&&!r.done)?', bonus rings count extra':'')}
   if(this.balloons.length)return n(this.popped,this.nBal);if(this.targets.length)return n(this.targets.filter(t=>t.hit).length,this.targets.length);if(this.pads.length)return `${n(this.padI,this.pads.length)}, centred landings score more`;if(this.visits.length)return n(this.visI,this.visits.length);if(this.lead&&this.lead.mode==='follow')return `${Math.round(this.lead.share*100)}% of the way side by side, full marks at 85%`;if(this.boss&&this.boss.lure)return '';if(this.dips.length)return n(this.dips.filter(p=>p.done).length,this.dips.length);if(this.fires.length)return `${n(this.fires.filter(p=>p.out).length,this.fires.length)}, a hit near the middle scores more`;if(this.photos.length)return `${n(this.photos.filter(p=>p.best>.3).length,this.photos.length)}, better framing scores more`;if(this.boss)return `${n(this.boss.max-this.boss.hp,this.boss.max)} hits`;if(this.ball)return '';if(d.reach)return `reached ${Math.round(this.maxAlt)} m of ${d.reach}`;if(d.climb)return `topped out at ${Math.round(this.maxAlt)} m, full marks at ${d.climb[1]}`;if(d.hold)return `landed at ${Math.floor(this.t/60)}:${String(Math.floor(this.t%60)).padStart(2,'0')}, aim for ${Math.floor(d.hold/60)}:${String(d.hold%60).padStart(2,'0')}`;return ''}
  tot(L){return {lines:L,total:clamp(L.reduce((s,l)=>s+l.v,0),0,100)}}

@@ -30,7 +30,7 @@ function joints(t){const L=t<CM?FW:BK,q=t<CM?CM-t:t-CM;let a=0,k=0;for(let i=1;i
 class Skin{constructor(){this.P=[];this.N=[];this.Q=[];this.S=[];this.J=[];this.W=[];this.I=[]}
  v(p,n,q,s,j){this.P.push(p[0],p[1],p[2]);this.N.push(n[0],n[1],n[2]);this.Q.push(...q);this.S.push(...s);this.J.push(j[0],j[1],0,0);this.W.push(j[2],j[3],0,0);return this.P.length/3-1}
  // a surface f(u,v) with v running round it; info(u,v,p) gives [q,s,joints]
- loft(nu,nv,f,info,U=u=>u,VV=v=>v,flip=false){const o=this.P.length/3,e=1e-3;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=U(i/nu),v=VV(j/nv),p=f(u,v),a=f(Math.max(0,u-e),v),b=f(Math.min(1,u+e),v),c=f(u,v-e),d=f(u,v+e);let x=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],y=[d[0]-c[0],d[1]-c[1],d[2]-c[2]],n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],l=Math.hypot(...n)||1;if(flip)l=-l;this.v(p,l*l<1e-14?[0,0,u<.5?-1:1]:n.map(q=>q/l),...info(u,v,p))}
+ *loft(nu,nv,f,info,U=u=>u,VV=v=>v,flip=false){const o=this.P.length/3,e=1e-3;for(let i=0;i<=nu;i++){if(i%4===3)yield;for(let j=0;j<=nv;j++){const u=U(i/nu),v=VV(j/nv),p=f(u,v),a=f(Math.max(0,u-e),v),b=f(Math.min(1,u+e),v),c=f(u,v-e),d=f(u,v+e);let x=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],y=[d[0]-c[0],d[1]-c[1],d[2]-c[2]],n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],l=Math.hypot(...n)||1;if(flip)l=-l;this.v(p,l*l<1e-14?[0,0,u<.5?-1:1]:n.map(q=>q/l),...info(u,v,p))}}yield;
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=o+i*(nv+1)+j,b=a+nv+1;flip?this.I.push(a,a+1,b,a+1,b+1,b):this.I.push(a,b,a+1,a+1,b,b+1)}}
  knob(p,n,r,h,q,s,j,seg=7){const N=new THREE.Vector3(...n).normalize(),A=new THREE.Vector3(N.y,-N.x,.3).cross(N).normalize(),B=new THREE.Vector3().crossVectors(N,A),R=[];for(const [f,g,m] of[[1.5,-.06,.98],[1.02,.30,.62],[.56,.82,.80]]){const row=[];for(let i=0;i<seg;i++){const a=i/seg*TAU,c=Math.cos(a),d=Math.sin(a),o=[0,1,2].map(k=>A.getComponent(k)*c+B.getComponent(k)*d),nn=[0,1,2].map(k=>N.getComponent(k)*m+o[k]*(1-m*.5)),l=Math.hypot(...nn);row.push(this.v([0,1,2].map(k=>p[k]+o[k]*r*f+N.getComponent(k)*h*g),nn.map(x=>x/l),q,[s[0]+c*r,s[1]+d*r],j))}R.push(row)}
   const t=this.v([0,1,2].map(k=>p[k]+N.getComponent(k)*h),n,q,s,j);for(let i=0;i<seg;i++){const k=(i+1)%seg;for(let l=0;l<2;l++)this.I.push(R[l][i],R[l][k],R[l+1][i],R[l][k],R[l+1][k],R[l+1][i]);this.I.push(R[2][i],R[2][k],t)}}
@@ -43,21 +43,23 @@ const BUMP=[[.10,.05],[.17,.06],[.24,.07],[.325,.12],[.41,.075],[.49,.085],[.575
 const flipAt=side=>(u,a)=>{const c=fChord(u),q=foil(a,c,.115);let z=fLead(u)+q[0];const A=Math.abs(a>PI?a-TAU:a);let b=0;for(const [m,h] of BUMP)b+=h*gs(u,m,.017);z-=b*gs(A,0,.9);z+=.03*Math.sin(u*47)*ss(.8,PI,A)*ss(.1,.3,u);return [side*u*FL,q[1]*(1+b*1.6*gs(A,.25,.7))-.30*u*u,z]};
 const kSpan=2.95,kLead=curve([[0,-.62],[.10,-.42],[.2,-.12],[.35,.26],[.55,.74],[.75,1.24],[.9,1.62],[1,1.94]]),kTrail=curve([[0,1.02],[.05,1.22],[.14,1.52],[.3,1.68],[.5,1.64],[.7,1.68],[.85,1.82],[1,2.06]]),rag=(()=>{const r=rng(41),R=[...Array(60)].map(()=>r());return s=>{const x=Math.abs(s)*34+(s<0?20:0),i=x|0,f=x-i;return lerp(R[i],R[i+1],f*f*(3-2*f))-.5}})();
 const flukeAt=(u,a)=>{const s=u*2-1,A=Math.abs(s),z0=kLead(A),c=Math.max(.05,kTrail(A)+rag(s)*.13*ss(.06,.16,A)*ss(1,.9,A)-z0),q=foil(a,c,lerp(.13,.075,ss(0,.5,A)));return [s*kSpan,q[1]+.20*A*A-.02,q[0]+z0+(.94-CM)*LEN]};
-function build(lite){const G=new Skin(),r=rng(77),nu=lite?72:132,nv=lite?48:96;
+function* build(lite){const G=new Skin(),r=rng(77),nu=lite?72:132,nv=lite?48:96;
  // more rows where the head and the tail curve the most
- G.loft(nu,nv,(t,a)=>hull(t,a),(t,a,p)=>[[0,a/PI,t,0],[a/PI*5.6*(.35+wid(t)*6),t*LEN],joints(t)],u=>lerp(u,u*u*(3-2*u),.45),v=>(v*2-1)*PI);
+ yield*G.loft(nu,nv,(t,a)=>hull(t,a),(t,a,p)=>[[0,a/PI,t,0],[a/PI*5.6*(.35+wid(t)*6),t*LEN],joints(t)],u=>lerp(u,u*u*(3-2*u),.45),v=>(v*2-1)*PI);
  const at=(t,a,rr,h,q=0)=>{const p=hull(t,a),e=.004,A=hull(t-e,a),B=hull(t+e,a),C=hull(t,a-.02),D=hull(t,a+.02),x=[0,1,2].map(i=>B[i]-A[i]),y=[0,1,2].map(i=>D[i]-C[i]),n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],l=Math.hypot(...n);G.knob(p,n.map(v=>v/l),rr,h,[q,a/PI,t,0],[a*1.8+t*3,t*LEN],joints(t),q?14:lite?8:12)};
  // knobs: one row along the middle of the snout, one along each edge of the upper jaw, one along the lower jaw and a cluster on the chin
- const K=()=>[.095+.04*r(),.055+.03*r()];for(let i=0;i<7;i++)at(.022+i*.019,(r()-.5)*.04,...K());
+ yield;const K=()=>[.095+.04*r(),.055+.03*r()];for(let i=0;i<7;i++)at(.022+i*.019,(r()-.5)*.04,...K());
  for(const s of[-1,1]){for(let i=0;i<11;i++){const t=.018+i*.0155;at(t,s*(lip(t)-.30-.05*r()),...K())}for(let i=0;i<5;i++)at(.045+i*.026+.006*r(),s*(.52+.08*r()),...K());for(let i=0;i<9;i++){const t=.014+i*.0175;at(t,s*(lip(t)+.34+.10*(i&1)),...K())}for(let i=0;i<4;i++)at(.010+.006*i,s*(2.05+.28*i),...K());
   // the eye, just above the corner of the mouth, under a heavy lid
   const e=s*(lip(.214)-.36);at(.214,e,.100,.028,4);at(.2145,e+s*.008,.044,.044,3)}
  // the fin: small, hooked, on its hump
- G.loft(8,lite?10:16,(u,a)=>{const c=1.30*Math.pow(1-u,.75)+.06,q=foil(a,c,.10);return [q[1],top(.622)*LEN+.16+.46*u-.10*(q[0]/c)*(1-u),(.592-CM)*LEN+q[0]+.86*Math.pow(u,1.15)]},(u,a,p)=>[[0,.02,.63,0],[p[1]*1.3,p[2]],joints(.625)],u=>u,v=>v*TAU);
- for(const s of[1,-1]){const f=flipAt(s),o=hull(SH,s*2.02),B=s>0?10:13;G.loft(lite?30:64,lite?12:20,(u,a)=>{const p=f(u,a);return [p[0]+o[0]-s*.42,p[1]+o[1]+.10,p[2]+o[2]]},(u,a)=>{let j;const b=(m,h)=>clamp((u-m+h)/(2*h));if(u<.51){const k=b(.36,.14);j=[B,B+1,1-k,k]}else{const k=b(.68,.15);j=[B+1,B+2,1-k,k]}return [[1,(1-Math.cos(a))/2,u,a<PI?1:-1],[u*FL,(a<PI?1:-1)*(1-Math.cos(a))*.6],j]},u=>u,v=>v*TAU,s>0)}
- G.loft(lite?40:92,lite?10:16,flukeAt,(u,a,p)=>{const k=clamp(((p[2]/LEN+CM)-.905)/.05);return [[2,(1-Math.cos(a))/2,u*2-1,a<PI?1:-1],[p[0],p[2]],[9,8,k,1-k]]},u=>u,v=>v*TAU,true);
- return G.geo()}
-const GEO={};const shape=lite=>GEO[lite]||(GEO[lite]=build(lite));
+ yield*G.loft(8,lite?10:16,(u,a)=>{const c=1.30*Math.pow(1-u,.75)+.06,q=foil(a,c,.10);return [q[1],top(.622)*LEN+.16+.46*u-.10*(q[0]/c)*(1-u),(.592-CM)*LEN+q[0]+.86*Math.pow(u,1.15)]},(u,a,p)=>[[0,.02,.63,0],[p[1]*1.3,p[2]],joints(.625)],u=>u,v=>v*TAU);
+ for(const s of[1,-1]){const f=flipAt(s),o=hull(SH,s*2.02),B=s>0?10:13;yield*G.loft(lite?30:64,lite?12:20,(u,a)=>{const p=f(u,a);return [p[0]+o[0]-s*.42,p[1]+o[1]+.10,p[2]+o[2]]},(u,a)=>{let j;const b=(m,h)=>clamp((u-m+h)/(2*h));if(u<.51){const k=b(.36,.14);j=[B,B+1,1-k,k]}else{const k=b(.68,.15);j=[B+1,B+2,1-k,k]}return [[1,(1-Math.cos(a))/2,u,a<PI?1:-1],[u*FL,(a<PI?1:-1)*(1-Math.cos(a))*.6],j]},u=>u,v=>v*TAU,s>0)}
+ yield*G.loft(lite?40:92,lite?10:16,flukeAt,(u,a,p)=>{const k=clamp(((p[2]/LEN+CM)-.905)/.05);return [[2,(1-Math.cos(a))/2,u*2-1,a<PI?1:-1],[p[0],p[2]],[9,8,k,1-k]]},u=>u,v=>v*TAU,true);
+ yield;return G.geo()}
+const GEO={};const isLite=w=>!w.gfx||w.gfx.q==='lowest'||w.gfx.q==='low',shape=lite=>{if(!GEO[lite]){const J=build(lite);let s;do s=J.next();while(!s.done);GEO[lite]=s.value}return GEO[lite]};
+// its shape a few rows at a time, for an island that is made while another is flown over
+export function* whaleShape(w){const k=isLite(w);if(!GEO[k]){const g=yield*build(k);GEO[k]||(GEO[k]=g)}}
 // ---------------------------------------------------------------- the skin
 const F_PARS=`varying vec4 vQ;varying vec2 vS;uniform sampler2D uDetail,uFoamT;uniform vec3 uCen;uniform float uDrp,uAx;float wH=0.,wR=0.,wB=0.;vec3 wP=vec3(0.);
 float wh2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -100,7 +102,7 @@ const SW=curve([[0,50],[12.4,50],[13.4,62],[14.6,68],[15.3,52],[16.1,20],[16.9,2
 export function pose(c,t){const y=c>14.1&&c<=17.7?5.6-3.6*(c-16.5)*(c-16.5):c>17.7?Y2(c):Y(c),up=ss(12.4,13.4,c)*ss(14.9,14.3,c),air=ss(14.8,15.4,c)*ss(18,17.5,c),amp=lerp(lerp(9,27,up),3,air),w=lerp(1.45,2.8,up),ph=c<12.4?c*1.45:12.4*1.45+(c-12.4)*2.8;return {y,pitch:PT(c)*D2R,roll:c>14.3&&c<22?RL(c)*D2R:0,bend:BD(c)*D2R,sweep:SW(c)*D2R,dih:DH(c)*D2R,amp:amp*D2R,ph:c>18?t*1.45:ph,air}}
 const E1=new THREE.Euler(0,0,0,'YXZ');
 export class Whale{
- constructor(w,x,z,name){this.w=w;this.x=x;this.z=z;const lite=!w.gfx||w.gfx.q==='lowest'||w.gfx.q==='low',g=this.g=new THREE.Group();this.own={uCen:{value:new THREE.Vector3()},uDrp:{value:0},uAx:{value:0}};
+ constructor(w,x,z,name){this.w=w;this.x=x;this.z=z;const lite=isLite(w),g=this.g=new THREE.Group();this.own={uCen:{value:new THREE.Vector3()},uDrp:{value:0},uAx:{value:0}};
   const B=this.B=JT.map(t=>{const b=new THREE.Bone();b.userData.z=(t-CM)*LEN;return b}),par=[-1,0,1,0,3,4,5,6,7,8];B.forEach((b,i)=>{b.position.set(0,0,b.userData.z-(i?B[par[i]].userData.z:0));if(i)B[par[i]].add(b)});
   this.F=[1,-1].map(s=>{const o=hull(SH,s*2.02),q=[0,.36,.68].map(u=>{const p=flipAt(s)(u,0);return [o[0]-s*.42+p[0],o[1]+.10-.30*u*u,o[2]]}),L=q.map(()=>new THREE.Bone());L[0].position.set(q[0][0],q[0][1],q[0][2]-B[1].userData.z);B[1].add(L[0]);for(let i=1;i<3;i++){L[i].position.set(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1],0);L[i-1].add(L[i])}L.forEach(b=>B.push(b));return L});
   const m=this.m=new THREE.SkinnedMesh(shape(lite),skinMat(this.own));m.name='humpback';g.rotation.order='YXZ';g.add(B[0]);g.add(m);g.updateMatrixWorld(true);m.bind(new THREE.Skeleton(B));m.boundingSphere=new THREE.Sphere(new THREE.Vector3(),13);m.boundingBox=new THREE.Box3(new THREE.Vector3(-13,-13,-13),new THREE.Vector3(13,13,13));m.castShadow=m.receiveShadow=true;g.userData.moves=1;w.add(g);

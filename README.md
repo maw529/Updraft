@@ -32,6 +32,7 @@ The whole game is that one file, about 12 MB. There is nothing to install, and y
 ## What's in it
 
 - **The Lantern Road:** a story in 20 flights, with a mystery underneath
+- **Three difficulty levels:** Relaxed, Standard and Ace, which you can change at any time in Settings
 - **Flight school:** tests for the hang glider, jet pack, gyrocopter and seaplane, each scored out of 100
 - **Air races:** five courses against five rivals, and three championships
 - **Stunts:** loops, rolls and combos with smoke trails, and a 90 second stunt show on each island

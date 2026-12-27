@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {U} from './gfx.js';
 import {World} from './world.js';
+import {sunJob} from './sunbake.js';
 import {REGIONS} from './islands.js';
 import {clamp} from './util.js';
 // metres east and south of Isla Marisol
@@ -23,14 +24,14 @@ export class Realm{
  rank(X,Z){return Object.keys(AT).map(id=>[outside(id,X,Z),id]).sort((a,b)=>a[0]-b[0])}
  // which region should be ready, given where the pilot is and where they are heading
  want(p,v){const a=org(this.w.id),X=p.x+a[0],Z=p.z+a[1],t=18,k=Math.hypot(v?.x||0,v?.z||0)>5?t:0,R=this.rank(X+(v?.x||0)*k,Z+(v?.z||0)*k).filter(r=>r[1]!==this.w.id),n=this.next&&R.find(r=>r[1]===this.next.id),q=n&&n[0]<R[0][0]+(this.next.ready?250:600)?n:R[0];/* no changing one's mind over a few metres */return q&&outside(q[1],X,Z)<NEAR+600&&q[0]<NEAR?q[1]:null}
- step(dt,p,v,cam){if(!this.on||!this.free)return null;const a=org(this.w.id),X=p.x+a[0],Z=p.z+a[1];let n=this.next;const want=this.want(p,v);
+ step(dt,p,v,cam){this.ms=0;if(!this.on||!this.free)return null;const a=org(this.w.id),X=p.x+a[0],Z=p.z+a[1];let n=this.next;const want=this.want(p,v);
   if(n&&n.id!==want&&(want||outside(n.id,X,Z)>KEEP)){this.drop();n=null}
   if(!n&&want)n=this.next={id:want,job:this.build(want),ready:false};
   if(!n)return null;const here=outside(this.w.id,X,Z),there=outside(n.id,X,Z);
-  if(!n.ready){const ms=there<60?24:there<500?12:there<here+500?8:4.5,t=performance.now();let r;do r=n.job.next();while(!r.done&&r.value!=='rest'&&performance.now()-t<ms);if(r.done){n.ready=true;this.gfx.near=n}}
-  else{n.world.terrain.update(n.cam.position,this.gfx.Q.lod);if(there<here-90)return n.id}
+  if(!n.ready){const ms=there<60?24:there<500?12:there<here+500?8:4.5,t=performance.now()+ms*(clamp(dt*60,.35,1)-1);/* the same share of a short frame on a fast screen */let r;do r=n.job.next();while(!r.done&&r.value!=='rest'&&performance.now()-t<ms);this.ms=performance.now()-t+ms*(clamp(dt*60,.35,1)-1);if(r.done){n.ready=true;this.gfx.near=n}}
+  else{n.world.terrain.setQ(this.gfx.Q.tex);n.world.terrain.update(n.cam.position,this.gfx.Q.lod);if(there<here-90)return n.id}
   return null}
- *build(id){yield*World.land(id);const w=new World(id,this.gfx);this.next.world=w;w.root.visible=false;w.env=yield*this.gfx.landJob(w.hf);w.env.uOrg=new THREE.Vector2(...org(id));yield'rest';this.gfx.sunOn(w.env);yield'rest';yield*w.slowly();w.gk=this.gfx.heavy();this.o.made?.(w);const ex=this.o.extra?yield*this.o.extra(w):null;
+ *build(id){yield*World.land(id);const w=new World(id,this.gfx);this.next.world=w;w.root.visible=false;w.env=yield*this.gfx.landJob(w.hf,true);w.env.uOrg=new THREE.Vector2(...org(id));yield'rest';yield*sunJob(this.gfx.r,w.hf,w.env.uHtF,U.uSun.value,w.env.nm,w.env.sh,8);w.env.sunAt=U.uSun.value.clone();yield*w.slowly();w.gk=this.gfx.heavy();this.o.made?.(w);const ex=this.o.extra?yield*this.o.extra(w):null;
   this.next.cam=this.cam;this.next.off=()=>this.off(id);yield*this.gfx.warm(w,ex?ex.roots:[]);ex?.done()}
  // the pilot has crossed over: the two change places
  swap(){const n=this.next,old=this.w,[dx,dz]=this.off(n.id);old.live=false;this.w=n.world;this.next={id:old.id,world:old,ready:true,cam:this.cam,off:()=>this.off(old.id)};n.world.root.visible=true;old.root.visible=false;n.world.activate();this.gfx.near=this.next;old.rest(true);n.world.rest(false);return {w:n.world,dx,dz}}

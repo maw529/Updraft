@@ -33,7 +33,7 @@ const S=[];const add=(...a)=>S.push(...a);
 
 // ================================================================= 1. NEW WINGS
 add({id:'s1',ch:0,v:'glider',c:0,isle:'marisol',tod:'morning',name:'The Long Way Down',
- start:{p:[-1180,335,-60],hdg:80},rings:w=>course(w,[[-860,280,20],[-560,225,190],[-290,165,250],[-70,118,215]],{r:14}),land:{p:[180,180],r:28},pts:P4(45,15,20,20),par:[95,190]},
+ start:{p:[-1180,335,-60],hdg:80},rings:w=>course(w,[[-860,280,20],[-560,225,190],[-290,165,250],[-70,118,215]],{r:14}),land:{p:[180,180],r:28},soft:1.4,pts:P4(45,15,20,20),par:[95,190]},
 {id:'s2',ch:0,v:'plane',c:0,isle:'marisol',tod:'dusk',name:'Something Blinking',
  free:true,trek:{to:'shoals',p:[95,660],r:75,wet:true,par:[165,330]}},
 {id:'s3',ch:0,v:'stunt',c:1,isle:'shoals',tod:'day',name:'Magpie Calling',
@@ -45,9 +45,9 @@ add({id:'s1',ch:0,v:'glider',c:0,isle:'marisol',tod:'morning',name:'The Long Way
 add({id:'s5',ch:1,v:'belt',c:1,isle:'shoals',tod:'morning',name:'Nobody Home',
  start:{p:[-1080,null,-655],hdg:150},visitN:'Searched',visitFuel:.4,visits:()=>[{p:[-990,14,-782],r:9,hover:1.4},{p:[-1034,16,-742],r:9,hover:1.4},{p:[-1010,15,-760],r:9,hover:1.8},{p:[-620,101,-420],r:11,hover:1.4}],land:{p:[-520,-330],r:15},pts:P4(55,20,13,12),par:[95,210]},
 {id:'s6',ch:1,v:'plane',c:1,isle:'frost',tod:'overcast',name:'Page One: By Post',
- start:{p:[1183,null,895],hdg:110},dips:()=>[[1560,1010,40],[1830,640,40],[1800,120,40],[1560,-330,40]],land:{p:[1500,960],r:48},pts:P4(55,15,15,15),par:[130,290]},
+ start:{p:[1183,null,895],hdg:110},dips:()=>[[1690,1040,46],[1930,840,46],[1960,520,46],[1780,1140,46]],land:{p:[1500,960],r:48},soft:1.3,pts:P4(55,15,15,15),par:[115,280]},
 {id:'s7',ch:1,v:'stunt',c:1,isle:'mikazuki',tod:'golden',name:'Page Two: Keep Up With Lark',
- start:{p:[660,150,1500],hdg:20,air:true,spd:48},lead:{who:'lark',mode:'follow',v:43,near:135,ahead:0,agl:48,path:[[720,140,1330],[900,100,980],[1150,110,640],[1270,170,120],[1080,150,-420],[700,130,-830],[200,190,-1230],[-330,265,-1210],[-800,220,-880],[-1230,130,-330],[-1230,90,240],[-820,80,520],[-380,60,330],[-60,50,20],[60,62,-260],[210,90,-520]]},pts:{obj:100,time:0,acc:0,imp:0},par:[1,2]},
+ start:{p:[660,150,1500],hdg:20,air:true,spd:48},lead:{who:'lark',mode:'follow',v:43,near:135,ahead:0,agl:48,path:[[720,140,1330],[900,100,980],[1160,105,640],[1380,125,170],[1420,115,-330],[1230,110,-720],[900,120,-960],[630,130,-990],[500,150,-1260],[180,130,-1420],[-170,170,-1400],[-350,230,-1180],[-640,190,-1070],[-900,175,-880],[-1140,150,-560],[-1290,135,-120],[-1210,170,150],[-1000,205,215],[-790,150,200],[-560,85,170],[-300,58,120],[-60,50,20],[60,62,-260],[210,90,-520]]},pts:{obj:100,time:0,acc:0,imp:0},par:[1,2]},
 {id:'s8',ch:1,v:'gyro',c:2,isle:'nation',tod:'day',name:'Page Three: The King Ate It',
  start:{p:[430,110,330],hdg:272,air:true,spd:38},boss:{path:[[-40,250],[60,200],[170,330],[90,480],[-50,420]],sea:false,hp:5},landRw:true,pts:P4(60,20,10,10),par:[120,280]});
 
@@ -57,27 +57,27 @@ add({id:'s9',ch:2,v:'stunt',c:1,isle:'shoals',tod:'morning',name:'Two Islands So
 {id:'s10',ch:2,v:'plane',c:2,isle:'cinder',tod:'dusk',name:'Ember Harbour',
  start:{p:[-1500,95,900],hdg:40,air:true,spd:40},tank:1,fires:()=>[[-700,470,24],[-800,180,24],[-560,330,24]],land:{p:[-1400,700],r:50},pts:P4(60,20,10,10),par:[150,360]},
 {id:'s11',ch:2,v:'belt',c:2,isle:'cinder',tod:'overcast',name:'Down the Mine',
- start:{p:[-370,null,-600],hdg:110},fuel:1.5,visitN:'Miners',visitFuel:.6,visits:()=>[{p:[-40,null,-1053],r:12,land:1,man:1},{p:[330,null,-866],r:12,land:1,man:1},{p:[656,null,-290],r:12,land:1,man:1},{p:[790,null,800],r:12,land:1,man:1}],land:{p:[-640,640],r:16},pts:P4(55,25,10,10),par:[190,380]},
+ start:{p:[-370,null,-600],hdg:110},fuel:1.5,visitN:'Miners',visitFuel:.6,visits:()=>[{p:[-40,null,-1053],r:12,land:1,man:1},{p:[330,null,-866],r:12,land:1,man:1},{p:[656,null,-290],r:12,land:1,man:1},{p:[360,null,680],r:12,land:1,man:1}],land:{p:[-640,640],r:16},pts:P4(55,25,10,10),par:[210,420]},
 {id:'s12',ch:2,v:'glider',c:2,isle:'cinder',tod:'night',name:'The Listeners',
  start:{p:[-760,560,-420],hdg:78},thermals:[[0,-150,135,7.6,1050],[-330,-420,85,5.4,900],[-560,300,85,4.6,700]],reach:850,land:{p:[-640,640],r:28},pts:P4(45,20,20,15),par:[150,330]});
 
 // ================================================================= 4. THE STORM THAT NEVER MOVES
 add({id:'s13',ch:3,v:'belt',c:2,isle:'ixkaan',tod:'golden',name:'The Sky, Written Down',
- start:{p:[330,null,120],hdg:320},fuel:1.4,visitN:'Temples',visitFuel:.35,visits:()=>[{p:[222,80,-30],r:11,hover:1.2},{p:[60,112,-250],r:11,hover:1.2},{p:[-96,62,-120],r:11,hover:1.2},{p:[-262,134,296],r:12,hover:1.2},{p:[-150,130,392],r:12,hover:1.2}],land:{p:[330,120],r:15},pts:P4(55,20,13,12),par:[125,270]},
+ start:{p:[330,null,120],hdg:320},fuel:1.6,visitN:'Temples',visitFuel:.4,visits:()=>[{p:[222,80,-30],r:13,hover:1.2},{p:[60,112,-250],r:13,hover:1.2},{p:[-96,62,-120],r:13,hover:1.2},{p:[-262,134,296],r:14,hover:1.2},{p:[-150,130,392],r:14,hover:1.2}],land:{p:[330,120],r:15},pts:P4(55,20,13,12),par:[125,270]},
 {id:'s14',ch:3,v:'stunt',c:2,isle:'marisol',tod:'day',name:'Six Pilots, One Lead',
  race:true,free:true,cup:0,seed:1996,start:{p:[0,600,0],hdg:0,air:true,spd:45},wind:[.4,.2,.1],pts:{obj:100,time:0,acc:0,imp:0},par:[1,2]},
 {id:'s15',ch:3,v:'stunt',c:3,isle:'marisol',tod:'golden',name:'Into the Wall',
  free:true,trek:{to:'aerie',p:[0,110],r:175,strip:true,par:[190,400]}},
 {id:'s16',ch:3,v:'belt',c:2,isle:'aerie',tod:'morning',name:'Tea With the Founder',
- start:{p:[-150,null,150],hdg:60},fuel:2.4,visitN:'Errands',visitFuel:.8,visits:w=>[{p:[SKY[6][0],SKY[6][1]+20,SKY[6][2]],r:14,hover:1.2},{p:[SKY[8][0],SKY[8][1],SKY[8][2]+22],r:14,land:1,y:SKY[8][1]},{p:[w.skyPad[0],w.skyPad[1],w.skyPad[2]],r:11,land:1}],land:{p:[-150,150],r:15},pts:P4(55,20,13,12),par:[170,360]});
+ start:{p:[-150,null,150],hdg:60},fuel:2.4,visitN:'Errands',visitFuel:.8,visits:w=>[{p:[SKY[6][0],SKY[6][1]+20,SKY[6][2]],r:16,hover:1.2},{p:[SKY[8][0],SKY[8][1],SKY[8][2]+22],r:16,land:1,y:SKY[8][1]},{p:[w.skyPad[0],w.skyPad[1],w.skyPad[2]],r:12,land:1}],land:{p:[-150,150],r:15},pts:P4(55,20,13,12),par:[170,360]});
 
 // ================================================================= 5. THE GREAT DIAL
 add({id:'s17',ch:4,v:'bird',c:2,isle:'aerie',tod:'golden',name:'Loose Change',
- start:{p:[-26,560,-520],hdg:150,spd:16},thermals:[[-330,460,90,6,900],[420,330,90,6,900],[250,-420,95,6.4,1000],[-560,-600,85,6,960]],rings:w=>course(w,[[60,520,-330],[300,490,-250],[540,455,-40],[520,430,190],[290,410,350],[-20,392,400],[-300,378,360],[-420,366,140]],{r:15,min:0}),needAll:true,goalRing:true,pts:{obj:60,time:40,acc:0,imp:0},par:[95,220]},
+ start:{p:[-26,560,-520],hdg:150,spd:16},thermals:[[-330,460,90,6,900],[420,330,90,6,900],[250,-420,95,6.4,1000],[-560,-600,85,6,960]],rings:w=>course(w,[[60,520,-330],[300,490,-250],[540,455,-40],[520,430,190],[290,410,350],[-20,392,400],[-300,378,360],[-420,366,140]],{r:15,min:0}),needAll:true,goalRing:true,pts:{obj:60,time:40,acc:0,imp:0},par:[125,270]},
 {id:'s18',ch:4,v:'gyro',c:2,isle:'marisol',tod:'dusk',name:'The King Goes Home',
  start:{p:[-250,85,1500],hdg:215,air:true,spd:34},boss:{path:[[-560,1740],[-500,1700]],sea:true,hp:5,lure:[640,1640,60]},pts:P4(60,40,0,0),par:[80,220]},
 {id:'s19',ch:4,v:'stunt',c:3,isle:'aerie',tod:'overcast',name:'Osprey\'s Terms',
- start:{p:[-150,400,980],hdg:20,air:true,spd:50},rings:w=>course(w,SKY_RUN,{r:19,min:6}),needAll:true,goalRing:true,lead:{who:'osprey',mode:'beat',v:61,ahead:34,path:[[-120,402,900],...SKY_RUN.map(p=>[p[0]+10,p[1]+6,p[2]+6])]},pts:{obj:45,time:25,first:30,acc:0,imp:0},par:[78,135]},
+ start:{p:[-150,400,980],hdg:20,air:true,spd:50},rings:w=>course(w,SKY_RUN,{r:21,min:6}),needAll:true,goalRing:true,lead:{who:'osprey',mode:'beat',v:61,ahead:34,path:[[-120,402,900],...SKY_RUN.map(p=>[p[0]+10,p[1]+6,p[2]+6])]},pts:{obj:45,time:25,first:30,acc:0,imp:0},par:[78,135]},
 {id:'s20',ch:4,v:'glider',c:3,isle:'aerie',tod:'overcast',name:'All Together Now',legs:true,
  start:{p:[0,470,0],hdg:0},pts:P4(100,0,0,0),par:[1,2]});
 // what the finale is made of: one leg for every vehicle
