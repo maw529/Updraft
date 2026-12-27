@@ -23,6 +23,10 @@
 - Updrafts are more subtle: thinner, fainter wisps with less glow, and softer still when you fly close to them. The lift itself is the same.
 - Updrafts no longer get cut off or fade out where they pass in front of clouds, showers or the storm round the Aerie.
 - Looking out from the Aerie, the faint line across the storm at the height of the horizon is gone.
+- The junks of Mikazuki are new, modeled on real Chinese trading and fishing junks: planked hulls with a raised stern, painted cabins with lattice windows, eyes on the bow, patched and battened sails, rigging, a shelter of woven matting, cargo and crew. There are three-masted and two-masted ones.
+- Their sails turn to the wind, they lean with it, and they push up foam at the waterline. At night their stern lanterns and cabin windows glow.
+- One junk lies at anchor off the village with its sails down. The others keep to courses of their own and no longer cross the seaplane's buoy rings in Skipping Stones.
+- The wakes behind all boats are visible again. The sea had been covering them.
 
 ## 26 December 2026, early evening: a new jet pack flame and sound, and clear seaplane targets
 
