@@ -20,6 +20,9 @@
 - The whale at Isla Ixkaan moved to deeper water.
 - The storm round the Aerie is a wall of rolling cloud now, lit from the sun's side, with rain below it. It fades into mist at its foot, so there is no line where it meets the sea, and the water mirrors it.
 - Showers far behind that storm no longer show through it as a bright cloud with streaks. Rain hanging under distant showers is softer.
+- Updrafts are more subtle: thinner, fainter wisps with less glow, and softer still when you fly close to them. The lift itself is the same.
+- Updrafts no longer get cut off or fade out where they pass in front of clouds, showers or the storm round the Aerie.
+- Looking out from the Aerie, the faint line across the storm at the height of the horizon is gone.
 
 ## 26 December 2026, early evening: a new jet pack flame and sound, and clear seaplane targets
 
