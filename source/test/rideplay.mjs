@@ -1,0 +1,25 @@
+// Changing rides from the pause menu, in the real game: node test/rideplay.mjs keys|pad|touch [isle] [WxH]   F=<html file>  OUT=<picture prefix>
+import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+const [,,how='keys',isle='marisol',size]=process.argv,[W,H]=(size||(how==='touch'?'844x390':'640x360')).split('x').map(Number),out=process.env.OUT,t0=Date.now();
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const x=await b.newContext({viewport:{width:W,height:H},...(how==='touch'?{isMobile:true,hasTouch:true}:{})}),p=await x.newPage();let bad=0;const tell=m=>{bad++;console.log('BAD',String(m).slice(0,400))};p.on('pageerror',e=>tell(e.message));p.on('console',m=>{if(m.type()==='error'||(m.type()==='warning'&&!/GPU stall|GL Driver Message/.test(m.text())))tell(m.text())});
+if(how==='pad')await p.addInitScript(()=>{window.PAD={id:'test',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:[...Array(17)].map(()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.PAD]});
+await p.goto('file://'+(process.env.F||'/home/user/game/dist/Updraft.html'));await p.waitForFunction(()=>window.GAME?.mode==='title',null,{timeout:60000});
+await p.evaluate(async isle=>{const G=window.G=GAME;G.gfx.setQuality('lowest');G.save.opts.quality='lowest';G.save.opts.all=true;G.halt=true;G.clk=performance.now();{const F=G.gfx.frame.bind(G.gfx);window.dr=2;G.gfx.frame=(...a)=>{if(dr-->0)F(...a)}}window.st=(n,d=0)=>{dr=d;for(let i=0;i<n;i++){G.clk+=33;G.frame(G.clk)}};Object.assign(G.fr,{isle,v:'gyro',tod:'flow',wx:'rain'});G.save.feathers[isle]=[0,3];await G.startFree();st(5);G.hp.last=['fair'];G.lifeBegin('parcel');G.course='frost'},isle);
+const tapAt=async s=>{const r=await p.evaluate(s=>{const e=document.querySelector(s);if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return [x,y,!!e.contains(document.elementFromPoint(x,y))||document.elementFromPoint(x,y)?.closest(s)===e]},s);if(!r)return tell('missing '+s);if(!r[2])tell('covered '+s);await p.touchscreen.tap(r[0],r[1])};
+const btn=async n=>{await p.evaluate(n=>{PAD.buttons[n]={pressed:true,value:1};st(2);PAD.buttons[n]={pressed:false,value:0};st(2)},n)};
+const key=async k=>{await p.keyboard.down(k);await p.evaluate(()=>st(2));await p.keyboard.up(k);await p.evaluate(()=>st(1))};
+const go=how==='keys'?key:how==='pad'?k=>btn({Escape:9,ArrowDown:13,ArrowUp:12,Enter:0}[k]):null,sel=()=>p.evaluate(()=>G.sel?.dataset.a);
+const pick=async a=>{if(how==='touch'){await tapAt(`[data-a="${a}"]`);await p.evaluate(()=>st(2));return}for(let i=0;i<14&&await sel()!==a;i++)await go('ArrowDown');for(let i=0;i<14&&await sel()!==a;i++)await go('ArrowUp');if(await sel()!==a)return tell('cannot reach '+a+' stands on '+await sel());await go('Enter')};
+const info=()=>p.evaluate(()=>{const v=G.m.v;return {mode:G.mode,k:v.kind,x:v.p.x,y:v.p.y,z:v.p.z,sp:v.speed,gr:v.grounded,cr:v.crashed,fr:G.fr.v,def:G.def.v,hour:G.hours.on&&G.hours.clock,wx:G.gfx.wx.kind,call:G.hp?.ev?.kind,got:G.feathers?.filter(f=>f.got).length,course:G.course,view:G.view,parts:G.gfx.scene.children.length,isle:G.w.id}});
+const lose=await info();let last=lose;
+for(const v of['belt','stunt','glider','plane','bird','hopper','gyro','belt']){
+ if(how==='touch')await tapAt('#touch [data-k="pause"]'),await p.evaluate(()=>st(2));else await go('Escape');if(await p.evaluate(()=>G.mode)!=='pause')tell('no pause menu');
+ if(out&&v==='belt'&&last===lose){await p.evaluate(()=>st(3,3));await p.screenshot({path:`${out}_pause.jpg`,type:'jpeg'})}
+ const n0=await info();await pick('rides');if(out&&v==='belt'&&last===lose){await p.evaluate(()=>st(3,3));await p.screenshot({path:`${out}_rides.jpg`,type:'jpeg'})}await pick('ride:'+v);const a=await info();await p.evaluate(()=>{st(2,2);st(60,0)});const c=await info();
+ if(a.mode!=='fly'||a.k!==v||a.fr!==v||a.def!==v)tell(`${v}: ${JSON.stringify(a)}`);if(c.cr)tell(v+' crashed within two seconds');if(a.wx!==n0.wx||a.course!==n0.course||a.view!==n0.view||a.got!==n0.got||Math.abs(a.hour-n0.hour)>.1||a.isle!==n0.isle)tell(`${v} lost something: ${JSON.stringify([n0,a])}`);if(v!=='hopper'&&a.call!==n0.call)tell(`${v} call ${n0.call} is now ${a.call}`);
+ console.log(v.padEnd(7),`moved ${Math.hypot(a.x-n0.x,a.z-n0.z).toFixed(0)} m, up ${(a.y-n0.y).toFixed(0)}, height ${a.y.toFixed(0)} then ${c.y.toFixed(0)}, speed ${c.sp.toFixed(0)}, ${c.gr?'on the ground':'in the air'}, call ${c.call||'none'}, ${c.parts} parts`);if(out)await p.evaluate(()=>st(3,3)),await p.screenshot({path:`${out}_${v}.jpg`,type:'jpeg'});
+ await p.evaluate(()=>{if(G.view<2)G.view++;st(20)});last=c}
+// after a crash the calls for help must go on, and the start is where this ride starts
+await p.evaluate(()=>{G.m.v.crash('wall',20);st(100)});const r=await info();if(r.cr||!await p.evaluate(()=>!!G.hp))tell('after a crash: '+JSON.stringify(r));
+await p.evaluate(()=>{G.act('retry');st(5)});console.log('back to the start as',(await info()).k);
+console.log(how,isle,`bad ${bad}, ${((Date.now()-t0)/1000).toFixed(0)} s`);await b.close();

@@ -32,7 +32,7 @@ frag:`
 #ifdef HOLES
  if(cavNear(vWp)&&cavF(vWp)<-.2)discard;
  // the curtains that close the seams between tiles must not hang into the cave
- if(vSk>.01&&(uInCave>.05||cavNear(vWp)))discard;
+ if(vSk>.01&&(uInCave>.05||cavNear(vWp)||textureLod(uHt,vWp.xz/(uHalf*2.)+.5,0.).r-vWp.y>6.&&distance(cameraPosition,vWp)<700.))discard;
 #endif
  vec2 tuv=vWp.xz/(uHalf*2.)+.5;vec4 nm=texture2D(uNM,tuv);gN=vec3(nm.r*2.-1.,0.,nm.g*2.-1.);gN.y=sqrt(max(.02,1.-dot(gN.xz,gN.xz)));gBake=mix(nm.b,1.,uSoft);vec4 rl4=texture2D(uRel,tuv);vec3 gM=gN;gN=vec3(rl4.r*2.-1.,0.,rl4.g*2.-1.);gN.y=sqrt(max(.02,1.-dot(gN.xz,gN.xz)));gCav=rl4.b;float run=rl4.a*2.-1.;
  float dist=length(vViewPosition);gNear=1.-smoothstep(60.,420.,dist);gX=dFdx(vWp.xz);gY=dFdy(vWp.xz);float hx=dFdx(vWp.y),hy=dFdy(vWp.y);

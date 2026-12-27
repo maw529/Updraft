@@ -32,7 +32,7 @@ The whole game is that one file, about 12 MB. There is nothing to install, and y
 - **Air races:** five courses against five rivals, and three championships
 - **Stunts:** loops, rolls and combos with smoke trails, and a 90 second stunt show on each island
 - **Bonus games:** skydiving, cannonball and spring boots
-- **Free flight:** one sea you can cross from island to island, with moving weather, days that turn to night, coral reefs, caves and secrets to find
+- **Free flight:** one sea you can cross from island to island, with moving weather, days that turn to night, coral reefs, caves and secrets to find. Pause to change rides without losing your place
 - **Today's flight:** a new course every day
 - **Eight islands:** Isla Marisol, Frosthollow, Mikazuki, Little Nation, Isla Ixkaan, Lantern Shoals, Cinder and The Aerie
 - **Extras:** a pilot creator, film replays, photo mode and a flying club that grows as you earn badges

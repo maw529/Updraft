@@ -6,6 +6,13 @@
 - It does the same behind the main menu, and waits while another page is open.
 - The next island is built in the background, a little in every frame. If you start a flight on the island that stands ready, there is no loading screen.
 - Islands with a cave left a copy of themselves in memory after you had left them. That is gone, so long sessions need much less memory.
+- In the caves, the sun no longer shines through the rock onto planes and pilots. Wings used to light up brightly for a moment just inside the entrance of the cave on Isla Ixkaan. Planes and pilots now darken smoothly on the way in, and the lamp gives them a soft glow.
+- A strip of green land no longer hangs in the dark of the caves.
+- The rock around the cave entrances closes properly. Sky and sea used to show through a thin gap.
+- Change ride: in free flight, pause and pick another ride. You keep your place, the hour, the weather, your course and any call for help you're on. On the runway you stay on the runway, on the water the seaplane stays on the water, and otherwise you carry on in the air with room to fly.
+- After a crash in free flight, calls for help keep coming.
+- On phones, radio messages no longer cover the speed dial, and long pause menus scroll.
+- Lamps mirrored in the water are softer. They fade with distance, rain and mist, and are never brighter than the lamp itself.
 
 ## 26 December 2026, early evening: a new jet pack flame and sound, and clear seaplane targets
 

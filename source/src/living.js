@@ -32,6 +32,8 @@ export const livingPart={
  lifeStart(){this.lifeEnd();if(freeSky(this)&&this.save.opts.calls!==false)this.hp={wait:24+R()*14,ev:null,q:[],cur:null,last:[]}},
  lifeEnd(){const h=this.hp;if(h?.ev)this.lifeDrop();this.hp=null},
  lifeDrop(){const e=this.hp?.ev;if(!e)return;this.gfx.scene.remove(e.g);e.g.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});if(e.riv)dropRival(e.riv,this.gfx.scene);this.hp.ev=null},
+ // the pilot changes to another ride: a race is off, and the spring boots can't answer a call from up high
+ lifeRide(v){const h=this.hp,e=h?.ev;if(!e||e.over)return;if(v==='hopper'){this.lifeDrop();h.wait=14}else if(e.kind==='race')this.lifeGone(SAY.race.gone)},
  // the crossing moves the origin: everything that hangs in the sky moves with it
  lifeShift(dx,dz){const e=this.hp?.ev;if(!e)return;e.x-=dx;e.z-=dz;for(const o of e.move||[]){o.x-=dx;o.z-=dz}if(e.lead){for(const p of e.lead.line)p[0]-=dx,p[2]-=dz;e.lead.p.x-=dx;e.lead.p.z-=dz;e.lead.w=this.w}e.w=this.w},
  say(who,s,md){const h=this.hp;if(h)h.q.push([who,s,md])},

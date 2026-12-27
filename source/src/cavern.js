@@ -57,7 +57,9 @@ vec3 t3(float l,vec3 p,float k,vec3 w){p*=k;return texture(uAlb,vec3(p.zy,l)).rg
 vec3 b3(float l,vec3 p,float k,vec3 w){p*=k;vec3 a=texture(uNor,vec3(p.zy,l)).rgb*2.-1.,b=texture(uNor,vec3(p.xz,l)).rgb*2.-1.,c=texture(uNor,vec3(p.xy,l)).rgb*2.-1.;return vec3(0.,a.g,a.r)*w.x+vec3(b.r,0.,-b.g)*w.y+vec3(c.r,c.g,0.)*w.z;}
 vec4 s3(vec3 p,vec2 k,vec3 w){return texture2D(uDetail,p.zy*k+.37)*w.x+texture2D(uDetail,p.xz*k.x)*w.y+texture2D(uDetail,p.xy*k)*w.z;}`;
 // vQ: daylight, how much dripstone covers the rock, damp hollows, kind (0 wall, 1 dripstone, 2 loose rock, 3 plants)
-const FR=`{float h0=texture2D(uHt,vWp.xz/(uHalf*2.)+.5).r;if(vQ.x>.3&&vQ.w<.5&&vWp.y>h0+.5)discard;
+// the wall ends where it leaves the hill. On a cliff the drawn land can lie a step further back than the measured heights say, so the rock
+// keeps a lip of about two metres in front of it: no gap shows between the two
+const FR=`{vec2 hu=vWp.xz/(uHalf*2.)+.5;float h0=textureLod(uHt,hu,0.).r;if(vQ.x>.3&&vQ.w<.5&&vWp.y>h0+.5){vec2 e=vec2(2.4/(uHalf*2.),0.);float h1=max(max(textureLod(uHt,hu+e,0.).r,textureLod(uHt,hu-e,0.).r),max(textureLod(uHt,hu+e.yx,0.).r,textureLod(uHt,hu-e.yx,0.).r));if(vWp.y>h1+.5)discard;}
  vec3 N=vNo/max(length(vNo),1e-3),w=pow(abs(N)+1e-3,vec3(4.));w/=w.x+w.y+w.z;w=max(w-.05,0.);w/=w.x+w.y+w.z;vec3 p=vWp;vec4 d1=texture2D(uDetail,p.xz*.031+p.y*.023),d2=s3(p,vec2(.09,.0144),w);float big=texture2D(uDetail,p.zx*.0071+p.y*.004).r;
  float drip=clamp(vQ.y+(d1.r-.5)*.5,0.,1.);drip=smoothstep(.38,.72,drip);if(vQ.w>.5&&vQ.w<1.5)drip=1.;if(vQ.w>1.5)drip=0.;
  
