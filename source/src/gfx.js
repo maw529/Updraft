@@ -44,8 +44,16 @@ export const U={ // shared uniforms
  uFogD:{value:.0002},uNight:{value:0},uDetail:{value:null},uWaterN:{value:null},uNM:{value:null},uCol:{value:null},uHalf:{value:2048},uAurora:{value:0},uHoles:{value:Array.from({length:24},()=>new THREE.Vector4(0,-9999,0,0))},uLamp:{value:new THREE.Vector4(0,0,0,0)},uRoof:{value:0},uMthA:{value:new THREE.Vector3()},uMthB:{value:new THREE.Vector3()},uLampD:{value:new THREE.Vector3(0,0,-1)},
  uCloudT:{value:C('#fff')},uCloudS:{value:C('#fff')},uWind:{value:new THREE.Vector2(1,0)},uSnow:{value:0},uRock:{value:C('#777')},uCShadow:{value:.35},uSoft:{value:0},uAlb:{value:null},uNor:{value:null},uMean:{value:[...Array(16)].map(()=>new THREE.Vector3(.5,.5,.5))},uTS:{value:null},uRel:{value:null},uTL:{value:new THREE.Vector3(1e9,1e9,1e9)},uRockC:{value:new THREE.Vector4(0,0,0,0)},uHt:{value:null},uRefl:{value:1},uShR:{value:new THREE.Vector4(0,0,0,70)},uRockL:{value:new THREE.Vector2(5,4)},uLod:{value:new THREE.Vector2(70,240)},uHemiS:{value:C('#fff')},uHemiG:{value:C('#888')},uInCave:{value:0},
  uGust:{value:new THREE.Vector4(1,0,0,0)},uMist:{value:new THREE.Vector4(0,30,0,0)},uOver:{value:0},uWet:{value:0},uRain:{value:0},uChop:{value:0},uBow:{value:0},uFlut:{value:new THREE.Vector4(0,.02,0,0)},uCov:{value:.5},uClT:{value:null},uClK:{value:new THREE.Vector2(0,0)},uSea:{value:null},uSeaO:{value:null},uFoamT:{value:null},uCan:{value:null},uUp:{value:C('#000')},uMir:{value:null},uMirM:{value:new THREE.Matrix4()},uMirK:{value:0},uCalm:{value:new THREE.Vector3(0,0,0)},uSwell:{value:.8},uSh:{value:null},uSnowB:{value:0},uMW:{value:null},uMWk:{value:0},uWk:{value:null},uWkO:{value:new THREE.Vector4(0,0,640,0)},uPlk:{value:0},uClr:{value:.13},uBolt:{value:[0,1,2].map(()=>new THREE.Vector4(0,900,0,0))},uFlk:{value:0},uStm:{value:0},uLit:{value:null},uJet:{value:new THREE.Vector4(0,-999,0,0)},uJetX:{value:new THREE.Vector3(.44,0,0)},uJetC:{value:C('#fff')},uOrg:{value:new THREE.Vector2()},
- uSp:{value:[0,1,2].map(()=>new THREE.Vector4())},uSq:{value:[0,1,2].map(()=>new THREE.Vector4(1,0,1,1))},uWhA:{value:Array.from({length:7},()=>new THREE.Vector4(0,-99,0,1))},uWhB:{value:Array.from({length:7},()=>new THREE.Vector4(0,-99,0,1))},uWhW:{value:new Float32Array(7)},uWhK:{value:0},uSpC:{value:new THREE.Vector3()},
+ uSp:{value:[0,1,2].map(()=>new THREE.Vector4())},uSq:{value:[0,1,2].map(()=>new THREE.Vector4(1,0,1,1))},uWhA:{value:Array.from({length:7},()=>new THREE.Vector4(0,-99,0,1))},uWhB:{value:Array.from({length:7},()=>new THREE.Vector4(0,-99,0,1))},uWhW:{value:new Float32Array(7)},uWhK:{value:0},uSpC:{value:new THREE.Vector3()},uStW:{value:new THREE.Vector4(0,0,1960,0)},
 };
+// the storm that stands round the Aerie, as the sea sees it. uStW: its middle, its radius, 1 while it is drawn
+export const STORM_GLSL=`uniform vec4 uStW;uniform vec3 uUp;
+vec3 stormCol(float y){return uCloudS*mix(.50,.95,smoothstep(60.,1250.,y))+uUp*.07;}
+vec3 stormBase(vec3 rel){return fogApply(stormCol(0.),rel*.8);}
+// what a ray that leaves p sees of the wall
+vec3 stormSeen(vec3 c,vec3 p,vec3 r){vec2 o=p.xz-uStW.xy;float l=max(length(r.xz),1e-3);vec2 e=r.xz/l;float R=uStW.z,b=dot(o,e),k=dot(o,o)-R*R,q=b*b-k,s=sqrt(max(q,0.)),t=k<0.?s-b:-b-s,y=t*r.y/l,w=t>0.?uStW.w*(1.-smoothstep(600.,1200.,y))*(k<0.?1.:.85*smoothstep(0.,R*R*.95,q)):0.;return mix(c,fogApply(stormCol(y),r*clamp(t,1.,9000.)*.8),w);}
+// spray and rain hang over the water at its foot, so nothing shows where one ends and the other begins
+vec3 stormFoot(vec3 c,vec3 p,vec3 rel,float n){float s=abs(distance(p.xz,uStW.xy)-uStW.z),k=1.-smoothstep(30.,1000.,s+(n-.5)*min(s,520.)*1.3);return mix(c,stormBase(rel),k*sqrt(k)*uStW.w);}`;
 // Shader functions here keep to one return each: Direct3D (Windows) warns about early ones
 export const SKY_GLSL=`
 uniform vec3 uSun,uSunCol,uZen,uHor,uGlow;uniform float uNight,uFogD,uTime,uInCave;uniform vec2 uOrg,uClK;uniform vec4 uMist;uniform sampler2D uClT;
@@ -231,7 +239,7 @@ export function makeWater(lake){
    w.y=mix(w.y,0.,smoothstep(1800.,2600.,r));vec2 hu=vP/(uHalf*2.)+.5;if(abs(hu.x-.5)<.499&&abs(hu.y-.5)<.499)w.y*=1.-smoothstep(1.,5.,textureLod(uHt,hu,0.).r);}}
   #endif
   vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform sampler2D uNM,uWaterN,uDetail,uCol,uHt,uSeaO,uFoamT,uSh,uMir,uMW,uWk,uLit;uniform vec4 uWkO;uniform float uPlk,uMWk,uOver,uClr;uniform mat4 uMirM;uniform float uMirK;uniform float uHalf,uLake,uAmb,uRefl,uRain,uChop,uCShadow;uniform vec3 uDeep,uShal,uHemiS,uCloudT,uCloudS,uLampD;uniform vec4 uHoles[24],uLamp;`+JET_GLSL+SKY_GLSL+GUST_GLSL+SEA_GLSL+WHALE_GLSL+`
+  fragmentShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform sampler2D uNM,uWaterN,uDetail,uCol,uHt,uSeaO,uFoamT,uSh,uMir,uMW,uWk,uLit;uniform vec4 uWkO;uniform float uPlk,uMWk,uOver,uClr;uniform mat4 uMirM;uniform float uMirK;uniform float uHalf,uLake,uAmb,uRefl,uRain,uChop,uCShadow;uniform vec3 uDeep,uShal,uHemiS,uCloudT,uCloudS,uLampD;uniform vec4 uHoles[24],uLamp;`+JET_GLSL+SKY_GLSL+GUST_GLSL+SEA_GLSL+WHALE_GLSL+STORM_GLSL+`
   // rings where raindrops land
   vec2 drip(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453),t=fract(uTime*1.25+h*7.),q=floor(uTime*1.25+h*7.);vec2 o=(fract(vec2(h*37.+q*.37,h*91.+q*.61))-.5)*.5,d=f-o;float l=length(d)+1e-4,w=l-t*.42;return d/l*sin(w*42.)*(1.-smoothstep(.02,.075,abs(w)))*(1.-t);}
 
@@ -263,6 +271,7 @@ export function makeWater(lake){
   vec3 R=reflect(-V,N);R.y=abs(R.y);R=normalize(vec3(R.x,R.y+lost*2.2,R.z));vec3 refl=skyBase(R);
   if(uNight>.4){vec3 w=texture2D(uMW,R.xz/(1.+R.y)*.5+.5).rgb;refl+=w*w*uMWk*uNight*(1.-uOver)*smoothstep(.0,.3,R.y)*.34;}
   if(uRefl>.5&&R.y>.03){float q=cloudAt(vW.xz+R.xz/R.y*700.);refl=mix(refl,mix(uCloudS,uCloudT,.45)*.92,q*.62*smoothstep(.03,.2,R.y));}
+  if(uLake<.5&&uStW.w>.01)refl=stormSeen(refl,vW,R);
   if(uLake<.5&&uMirK>.5){vec4 q=uMirM*vec4(vW.x,0.,vW.z,1.);vec2 mv=q.xy/q.w+vec2(N.x*viewMatrix[0][0]+N.z*viewMatrix[2][0],abs(N.x*viewMatrix[0][2]+N.z*viewMatrix[2][2])*.9)*vec2(.55,.55)*(.25+.75*smoothstep(0.,60.,dist))*exp(-dist*.0006);vec4 mr=texture2D(uMir,clamp(mv,.002,.998));mr.a=clamp(mr.a,0.,1.)*(1.-smoothstep(.94,1.,max(abs(mv.x*2.-1.),abs(mv.y*2.-1.))));refl=mix(refl,mr.rgb,mr.a);}
   else if(uLake<.5&&F>.05&&uRefl>.5){vec3 R2=normalize(vec3(R.x,max(R.y,.012),R.z));vec4 ld=land(vW,R2);refl=mix(refl,ld.rgb,ld.a);}
   float sunl=max(uSun.y,.08)*.55+.3;vec3 lc=(uSunCol*sunl*.36*sh+uHor*.22);
@@ -311,7 +320,7 @@ export function makeWater(lake){
     c=mix(c,c*.55,clamp(k*.8,0.,.8)*uPlk);c+=mix(vec3(.004,.20,.62),vec3(.10,.95,1.05),clamp(glow*.62,0.,1.))*glow*uPlk*.62;alpha=max(alpha,clamp(glow*uPlk,0.,.9));}
    alpha*=smoothstep(0.,.035,depth);}
   #endif
-  c=mix(fogApply(c,rel),c*exp(-dist*.004),cv*(1.-smoothstep(.55,1.,cd)));if(!(c.r+c.g+c.b>=0.&&c.r+c.g+c.b<400.))c=uHor;alpha=alpha>=0.?alpha:0.;gl_FragColor=vec4(c,mix(alpha,1.,smoothstep(500.,2500.,dist)));}`}));
+  c=mix(fogApply(c,rel),c*exp(-dist*.004),cv*(1.-smoothstep(.55,1.,cd)));if(uLake<.5&&uStW.w>.01)c=stormFoot(c,vW,rel,texture2D(uDetail,p*.0011+uTime*.0012).r*.65+texture2D(uDetail,p*.0043-uTime*.002).g*.35);if(!(c.r+c.g+c.b>=0.&&c.r+c.g+c.b<400.))c=uHor;alpha=alpha>=0.?alpha:0.;gl_FragColor=vec4(c,mix(alpha,1.,smoothstep(500.,2500.,dist)));}`}));
  m.frustumCulled=false;m.renderOrder=1;return m}
 export function lakeMesh(r,deep='#0e5a78',shal='#39b6b4',d=6){const w=makeWater(true);w.geometry.dispose();w.geometry=new THREE.CircleGeometry(r,48).rotateX(-Math.PI/2);w.material.uniforms={...w.material.uniforms,uDeep:{value:C(deep)},uShal:{value:C(shal)},uLake:{value:d}};w.frustumCulled=true;return w}
 // ------------------------------------------------------------------ sky dome

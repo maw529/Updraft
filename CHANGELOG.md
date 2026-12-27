@@ -18,6 +18,8 @@
 - The splash is new: sheets of water, white water thrown up both sides, thousands of drops and drifting mist. A second later the hole closes and shoots up again. Rings run out over the sea, and foam and green water stay behind. At night the splash lights up the plankton.
 - The blow and the splash have their own sounds, which arrive later the farther away you are.
 - The whale at Isla Ixkaan moved to deeper water.
+- The storm round the Aerie is a wall of rolling cloud now, lit from the sun's side, with rain below it. It fades into mist at its foot, so there is no line where it meets the sea, and the water mirrors it.
+- Showers far behind that storm no longer show through it as a bright cloud with streaks. Rain hanging under distant showers is softer.
 
 ## 26 December 2026, early evening: a new jet pack flame and sound, and clear seaplane targets
 
