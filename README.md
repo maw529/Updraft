@@ -8,6 +8,8 @@ A flying game for your browser, in the spirit of the classic flight school games
 
 ![The archipelago by day and at sunset, a volcano with running lava, and an air race past the aqueduct](docs/archipelago.jpg)
 
+![A humpback whale leaping out of the sea off Isla Marisol](docs/humpback.jpg)
+
 ![Coral reefs, a glowing sea at night, a storm, and a scene from the story](docs/nights-storms-reefs.jpg)
 
 ![Clouds over Isla Marisol by day and at sunset](docs/new-clouds.jpg)

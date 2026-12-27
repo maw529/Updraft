@@ -14,7 +14,7 @@ import {Sky3,Wisps,Puffs,cloudTop} from './clouds.js';
 import {cover,TILE,DN,DR} from './cloudfield.js';
 import {GUST_GLSL,JET_GLSL} from './gust.js';
 import {bakeRelief} from './relief.js';
-import {SEA_GLSL,seaGeometry} from './sea.js';
+import {SEA_GLSL,seaGeometry} from './sea.js';import {WHALE_GLSL} from './breach.js';
 import {bakeSun,floatHeights,halfHeights,lightTarget,shadeTarget} from './sunbake.js';
 import {Weather} from './weather.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -44,6 +44,7 @@ export const U={ // shared uniforms
  uFogD:{value:.0002},uNight:{value:0},uDetail:{value:null},uWaterN:{value:null},uNM:{value:null},uCol:{value:null},uHalf:{value:2048},uAurora:{value:0},uHoles:{value:Array.from({length:24},()=>new THREE.Vector4(0,-9999,0,0))},uLamp:{value:new THREE.Vector4(0,0,0,0)},uRoof:{value:0},uMthA:{value:new THREE.Vector3()},uMthB:{value:new THREE.Vector3()},uLampD:{value:new THREE.Vector3(0,0,-1)},
  uCloudT:{value:C('#fff')},uCloudS:{value:C('#fff')},uWind:{value:new THREE.Vector2(1,0)},uSnow:{value:0},uRock:{value:C('#777')},uCShadow:{value:.35},uSoft:{value:0},uAlb:{value:null},uNor:{value:null},uMean:{value:[...Array(16)].map(()=>new THREE.Vector3(.5,.5,.5))},uTS:{value:null},uRel:{value:null},uTL:{value:new THREE.Vector3(1e9,1e9,1e9)},uRockC:{value:new THREE.Vector4(0,0,0,0)},uHt:{value:null},uRefl:{value:1},uShR:{value:new THREE.Vector4(0,0,0,70)},uRockL:{value:new THREE.Vector2(5,4)},uLod:{value:new THREE.Vector2(70,240)},uHemiS:{value:C('#fff')},uHemiG:{value:C('#888')},uInCave:{value:0},
  uGust:{value:new THREE.Vector4(1,0,0,0)},uMist:{value:new THREE.Vector4(0,30,0,0)},uOver:{value:0},uWet:{value:0},uRain:{value:0},uChop:{value:0},uBow:{value:0},uFlut:{value:new THREE.Vector4(0,.02,0,0)},uCov:{value:.5},uClT:{value:null},uClK:{value:new THREE.Vector2(0,0)},uSea:{value:null},uSeaO:{value:null},uFoamT:{value:null},uCan:{value:null},uUp:{value:C('#000')},uMir:{value:null},uMirM:{value:new THREE.Matrix4()},uMirK:{value:0},uCalm:{value:new THREE.Vector3(0,0,0)},uSwell:{value:.8},uSh:{value:null},uSnowB:{value:0},uMW:{value:null},uMWk:{value:0},uWk:{value:null},uWkO:{value:new THREE.Vector4(0,0,640,0)},uPlk:{value:0},uClr:{value:.13},uBolt:{value:[0,1,2].map(()=>new THREE.Vector4(0,900,0,0))},uFlk:{value:0},uStm:{value:0},uLit:{value:null},uJet:{value:new THREE.Vector4(0,-999,0,0)},uJetX:{value:new THREE.Vector3(.44,0,0)},uJetC:{value:C('#fff')},uOrg:{value:new THREE.Vector2()},
+ uSp:{value:[0,1,2].map(()=>new THREE.Vector4())},uSq:{value:[0,1,2].map(()=>new THREE.Vector4(1,0,1,1))},uWhA:{value:Array.from({length:7},()=>new THREE.Vector4(0,-99,0,1))},uWhB:{value:Array.from({length:7},()=>new THREE.Vector4(0,-99,0,1))},uWhW:{value:new Float32Array(7)},uWhK:{value:0},uSpC:{value:new THREE.Vector3()},
 };
 // Shader functions here keep to one return each: Direct3D (Windows) warns about early ones
 export const SKY_GLSL=`
@@ -223,14 +224,14 @@ export class Terrain{
 let SEAQ='high';
 export function makeWater(lake){
  const m=new THREE.Mesh(lake?new THREE.BufferGeometry():seaGeometry(SEAQ),new THREE.ShaderMaterial({transparent:true,side:lake?THREE.FrontSide:THREE.DoubleSide,defines:lake?{LAKE:1}:{},uniforms:{...U,uDeep:{value:C('#0b3d5a')},uShal:{value:C('#3aa7a0')},uLake:{value:0},uStep:{value:.03}},
-  vertexShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform vec2 uOrg;uniform float uTime,uHalf,uStep,uInCave;uniform sampler2D uHt,uDetail,uSeaO;`+SEA_GLSL+`void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;vSea=0.;
+  vertexShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform vec2 uOrg;uniform float uTime,uHalf,uStep,uInCave;uniform sampler2D uHt,uDetail,uSeaO;`+SEA_GLSL+WHALE_GLSL+`void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;vSea=0.;
   #ifndef LAKE
-  {float r=length(position.xz);if(r<2600.){vec4 m=seaMap(vP);vec2 off;float ls;vec4 s=swell(vP,m.g,max(1.,r*uStep*1.6),off,ls);w.y+=s.x;w.xz+=off;vSea=s.x;
+  {float r=length(position.xz);if(r<2600.){vec4 m=seaMap(vP);vec2 off;float ls;vec4 s=swell(vP,m.g,max(1.,r*uStep*1.6),off,ls);w.y+=s.x;w.xz+=off;vSea=s.x;if(distance(vP,uSpC.xy)<uSpC.z)w.y+=splRing(vP).x;
    if(r<420.&&m.r<125.){float dp=-textureLod(uHt,vP/(uHalf*2.)+.5,0.).r;Brk b=breakers(vP,m,dp);float k=1.-smoothstep(190.,420.,r);w.y+=(b.h+swash(vP,m,b.beach))*k;w.xz-=(textureLod(uSeaO,vP/(uHalf*2.)+.5,0.).rg*2.-1.)*b.lip*k;}
    w.y=mix(w.y,0.,smoothstep(1800.,2600.,r));vec2 hu=vP/(uHalf*2.)+.5;if(abs(hu.x-.5)<.499&&abs(hu.y-.5)<.499)w.y*=1.-smoothstep(1.,5.,textureLod(uHt,hu,0.).r);}}
   #endif
   vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform sampler2D uNM,uWaterN,uDetail,uCol,uHt,uSeaO,uFoamT,uSh,uMir,uMW,uWk,uLit;uniform vec4 uWkO;uniform float uPlk,uMWk,uOver,uClr;uniform mat4 uMirM;uniform float uMirK;uniform float uHalf,uLake,uAmb,uRefl,uRain,uChop,uCShadow;uniform vec3 uDeep,uShal,uHemiS,uCloudT,uCloudS,uLampD;uniform vec4 uHoles[24],uLamp;`+JET_GLSL+SKY_GLSL+GUST_GLSL+SEA_GLSL+`
+  fragmentShader:`#include <common>\nvarying vec3 vW;varying vec2 vP;varying float vSea;uniform sampler2D uNM,uWaterN,uDetail,uCol,uHt,uSeaO,uFoamT,uSh,uMir,uMW,uWk,uLit;uniform vec4 uWkO;uniform float uPlk,uMWk,uOver,uClr;uniform mat4 uMirM;uniform float uMirK;uniform float uHalf,uLake,uAmb,uRefl,uRain,uChop,uCShadow;uniform vec3 uDeep,uShal,uHemiS,uCloudT,uCloudS,uLampD;uniform vec4 uHoles[24],uLamp;`+JET_GLSL+SKY_GLSL+GUST_GLSL+SEA_GLSL+WHALE_GLSL+`
   // rings where raindrops land
   vec2 drip(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453),t=fract(uTime*1.25+h*7.),q=floor(uTime*1.25+h*7.);vec2 o=(fract(vec2(h*37.+q*.37,h*91.+q*.61))-.5)*.5,d=f-o;float l=length(d)+1e-4,w=l-t*.42;return d/l*sin(w*42.)*(1.-smoothstep(.02,.075,abs(w)))*(1.-t);}
 
@@ -250,7 +251,7 @@ export function makeWater(lake){
   #endif
   float fade=1./(1.+dist*.0016),A=0.,lost=0.,crest=0.;vec2 sl=vec2(0.),off,sd=vec2(1.,0.);Brk b=Brk(0.,0.,0.,0.,0.,0.);vec4 m=vec4(900.,0.,0.,0.);float od=1.;
   #ifndef LAKE
-  if(cv<.5){m=seaMap(p);A=m.g;vec4 s=swell(p,A,dist*.0011/max(V.y,.05),off,lost);sl=s.yz;crest=s.w;if(in1&&m.r<125.){vec4 so=texture2D(uSeaO,tuv);sd=so.rg*2.-1.;sd/=max(length(sd),.2);b=breakers(p,m,-texture2D(uHt,p/(uHalf*2.)+.5).r);float far=1.-smoothstep(500.,1500.,dist);sl+=sd*b.sl*far;}if(in1)od=texture2D(uSeaO,tuv).b;}
+  if(cv<.5){m=seaMap(p);A=m.g;vec4 s=swell(p,A,dist*.0011/max(V.y,.05),off,lost);sl=s.yz;crest=s.w;if(in1&&m.r<125.){vec4 so=texture2D(uSeaO,tuv);sd=so.rg*2.-1.;sd/=max(length(sd),.2);b=breakers(p,m,-texture2D(uHt,p/(uHalf*2.)+.5).r);float far=1.-smoothstep(500.,1500.,dist);sl+=sd*b.sl*far;}if(in1)od=texture2D(uSeaO,tuv).b;if(distance(p,uSpC.xy)<uSpC.z)sl+=splRing(p).yz;}
   #endif
   mat2 r1=mat2(.829,.559,-.559,.829),r2=mat2(.391,-.920,.920,.391);vec2 n=(wn(r1*p,.045,vec2(.018,.011))*r1)*.5+(wn(r2*p,.0197,vec2(-.012,.009))*r2)*.6+(wn(r2*r1*p,.0043,vec2(.0021,-.0017))*(r2*r1))*.75;n+=wn(p,.16,vec2(-.03,.05))*.55*exp(-dist*.012)+wn(r1*p,.43,vec2(.05,.07))*r1*.38*exp(-dist*.045);
   float gs=gustAt(p);n*=1.+.9*uChop+.9*gs;if(gs>.01)n+=wn(p,.085,vec2(-.05,.07))*.55*gs*exp(-dist*.0035);
@@ -266,6 +267,15 @@ export function makeWater(lake){
   else if(uLake<.5&&F>.05&&uRefl>.5){vec3 R2=normalize(vec3(R.x,max(R.y,.012),R.z));vec4 ld=land(vW,R2);refl=mix(refl,ld.rgb,ld.a);}
   float sunl=max(uSun.y,.08)*.55+.3;vec3 lc=(uSunCol*sunl*.36*sh+uHor*.22);
   float path=depth*(.45+.55/max(V.y,.22));vec3 body=mix(uShal,uDeep,1.-exp(-depth*.115));body+=uShal*.14*max(0.,n.x+n.y)*exp(-depth*.03);body*=lc*mix(1.15,1.,uNight);body*=1.-.34*gs;
+  // a whale below: its shape by the ray that goes on into the water, paler where it is white, greener the deeper it is
+  float whf=0.;
+  #ifndef LAKE
+  if(distance(p,uSpC.xy)<uSpC.z){float mk=splMilk(p);body=mix(body,mix(uShal,vec3(.42,.80,.80),.45)*(uSunCol*sunl*.30*sh+uHor*.22),mk*.62);}
+  if(uWhK>.5&&distance(vW.xz,uWhB[1].xz)<30.){vec3 rd=refract(-V,N,.75);float ds=texture2D(uDetail,p*.09+uTime*.02).r-.5;for(int i=0;i<7;i++){vec3 w0=vW-uWhA[i].xyz,ab=uWhB[i].xyz-uWhA[i].xyz;float bb=dot(rd,ab),cc=dot(ab,ab),d0=dot(rd,w0),e0=dot(ab,w0),t0=clamp((e0-bb*d0)/max(cc-bb*bb,.01),0.,1.),s0=max(bb*t0-d0,0.),t1=clamp((e0+bb*s0)/max(cc,.01),0.,1.),r0=mix(uWhA[i].w,uWhB[i].w,t1),l0=length(w0+rd*s0-ab*t1);
+    float dp=max(0.,s0*-rd.y),k0=smoothstep(r0*1.25,r0*.55,l0+ds*r0*.5)*exp(-s0*.20);vec3 wc=mix(vec3(.010,.018,.024),vec3(.50,.62,.60),uWhW[i])*exp(-dp*vec3(.30,.07,.055))*(uSunCol*sunl*.33*sh+uHor*.30);body=mix(body,wc,k0);
+    // it breaks the surface here
+    float t2=clamp(e0/max(cc,.01),0.,1.);whf=max(whf,smoothstep(1.3,.05,abs(length(w0-ab*t2)-mix(uWhA[i].w,uWhB[i].w,t2)+.1)+ds*.9));}}
+  #endif
   // light coming through the thin tops of the waves
   float thru=pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),3.);body+=uShal*vec3(.75,1.1,.85)*uSunCol*sh*(max(crest,0.)*(.30+1.3*thru)*.5+b.fc*(.05+.24*thru)+max(b.h,0.)*.05);
   body*=mix(1.,cd*cd,cv);refl*=mix(1.,cd*cd*.7,cv);
@@ -289,6 +299,7 @@ export function makeWater(lake){
    {vec2 wp=mat2(uGust.x,-uGust.y,uGust.y,uGust.x)*p;float w1=texture2D(uDetail,wp*vec2(.047,.019)+uTime*vec2(-.05,.004)).r,w2=texture2D(uDetail,p*.13-uTime*.02).g,w3=texture2D(uDetail,p*.0043+uTime*.002).g;cap+=smoothstep(.655,.77,w1*.56+w2*.40+.045*uChop+.10*(w3-.5)+.015*gs)*(.05+.46*uChop+.18*gs)*smoothstep(6.,16.,depth);
     // long threads of foam drawn out down the wind
     float l1=texture2D(uDetail,wp*vec2(.0041,.083)+vec2(uTime*-.004,0.)).r,l2=texture2D(uDetail,wp*vec2(.011,.21)+.4).g;cap+=smoothstep(.58,.76,l1*.6+l2*.42)*max(uChop-.25,0.)*.30*smoothstep(8.,20.,depth);}cap=min(cap,.40+.26*uChop+.2*fine);
+   surf+=whf*.62;if(distance(p,uSpC.xy)<uSpC.z)surf=max(surf,splFoam(p,texture2D(uDetail,p*.027).r,texture2D(uDetail,p*.081+.3).g));
    surf=clamp(surf+cap*(1.-.8*smoothstep(.15,.6,uChop)),0.,1.15)*(1.-cv);float foam=smoothstep(1.-surf,1.32-surf,fine+.10)*clamp(surf*1.6,0.,1.),churn=f2.g*.55+f1.g*.45;foam=max(foam,smoothstep(.62,1.05,surf+churn*.35-.17)*(.62+.38*churn))*(1.-cv);{float lace=f2.g*.50+f1.g*.30+f2.r*.30;foam=max(foam,smoothstep(.15,.6,uChop)*cap*(.20+1.25*smoothstep(.22,.80,lace))*(1.-cv));}foam=mix(foam,min(foam,.30+.45*b.fm+.10*surf),smoothstep(160.,900.,dist)*min(1.,uChop*1.4));
    // froth is lumpy: lit from the sun's side
    vec2 fs=vec2(texture2D(uFoamT,(p+dr*1.3+uSun.xz*.35)*.13+.37).g-f2.g,texture2D(uFoamT,(p-dr+uSun.xz*.9)*.045).g-f1.g);float lump=clamp(1.-(fs.x*.75+fs.y*.7)*(1.-smoothstep(80.,400.,dist)),.45,1.4);

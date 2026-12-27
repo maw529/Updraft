@@ -13,6 +13,11 @@
 - After a crash in free flight, calls for help keep coming.
 - On phones, radio messages no longer cover the speed dial, and long pause menus scroll.
 - Lamps mirrored in the water are softer. They fade with distance, rain and mist, and are never brighter than the lamp itself.
+- The whale is now a real humpback, 18 meters long: long white flippers with knobbed edges, throat pleats, bumps and barnacles on the head, old scars, and ragged flukes that are pale underneath. Every island has one.
+- It swims, blows and lifts its tail to dive the way humpbacks do. In the breach it comes out at an angle, turns in the air and lands on its back, and water streams off its skin all the way.
+- The splash is new: sheets of water, white water thrown up both sides, thousands of drops and drifting mist. A second later the hole closes and shoots up again. Rings run out over the sea, and foam and green water stay behind. At night the splash lights up the plankton.
+- The blow and the splash have their own sounds, which arrive later the farther away you are.
+- The whale at Isla Ixkaan moved to deeper water.
 
 ## 26 December 2026, early evening: a new jet pack flame and sound, and clear seaplane targets
 

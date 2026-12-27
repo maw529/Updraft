@@ -153,7 +153,7 @@ const N={id:'nation',name:'Little Nation',tag:'A continent in miniature',size:61
 // ------------------------------------------------------------------ ISLA IXKAAN (jungle, ruins and a few impossible things)
 const X={id:'ixkaan',name:'Isla Ixkaan',tag:'Lost jungle island',size:4096,seed:73,jungle:true,
  blurb:'Pyramids above the treetops, blue cenotes, stone islands in the sky and a feathered serpent who keeps his own hours.',
- spots:{runway:[560,860],pyramid:[60,-250],plaza:[60,-150],court:[-96,-120],obs:[222,-30],warriors:[196,-205],jaguar:[-262,296],moon:[-150,392],lost:[-880,190],village:[1120,470],church:[1120,392],pier:[1180,690],lagoon:[-280,830],cenote:[360,-620],cenote2:[480,210],cenote3:[-640,560],mirador:[1236,-330],cove:[1210,-110],pad:[330,120],sky:[-250,-900],jaws:[736,-1262],whale:[1500,-1250]},
+ spots:{runway:[560,860],pyramid:[60,-250],plaza:[60,-150],court:[-96,-120],obs:[222,-30],warriors:[196,-205],jaguar:[-262,296],moon:[-150,392],lost:[-880,190],village:[1120,470],church:[1120,392],pier:[1180,690],lagoon:[-280,830],cenote:[360,-620],cenote2:[480,210],cenote3:[-640,560],mirador:[1236,-330],cove:[1210,-110],pad:[330,120],sky:[-250,-900],jaws:[736,-1262],whale:[1660,-1330]},
  runway:{p:[560,860],hdg:78,len:460,w:34,h:14},dock:{p:[559,1159],hdg:100,shore:[330,36]},
  flats:[{p:[340,907],to:[780,813],r:50,h:14,b:130},{p:[60,-150],r:205,h:33,b:110},{p:[-262,296],r:44,h:45,b:60},{p:[-150,392],r:40,h:45,b:60},{p:[-880,190],r:92,h:28,b:80},{p:[1120,470],r:122,h:11,b:90},{p:[1236,-330],r:52,h:29,b:30},{p:[330,120],r:32,h:38,b:70},{p:[1210,-110],r:34,h:3.4,b:40}],
  roads:[[[780,780],[930,640],[1080,540]],[[560,800],[430,520],[420,330],[250,120],[120,20]],[[1120,370],[1140,60],[1180,-230]],[[120,20],[-150,180],[-210,330]]],
